@@ -1,0 +1,15 @@
+{
+  "name": "staysphere-fullstack",
+  "version": "0.1.0",
+  "description": "StaySphere - Student & Young Professional PG/Flat Discovery and Booking Platform",
+  "private": true,
+  "scripts": {
+    "start": "node start-all.js",
+    "dev": "node start-all.js",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:backend": "npm start --prefix backend",
+    "build": "npm run build --prefix frontend"
+  },
+  "author": "Sakshi Rajput <sakshirajput6november@gmail.com>",
+  "license": "ISC"
+}
