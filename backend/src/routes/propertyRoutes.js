@@ -1,13 +1,26 @@
 import express from 'express';
-import { MOCK_PROPERTIES } from '../data/mockProperties.js';
+import {
+  getProperties,
+  getPropertyById,
+  getMyProperties,
+  createProperty,
+  updateProperty,
+  updateBedOccupancy,
+  deleteProperty,
+} from '../controllers/propertyController.js';
+import { protect, authorize } from '../middleware/auth.js';
 
 const router = express.Router();
-router.get('/', (req, res) => {
-  res.json({ success: true, count: MOCK_PROPERTIES.length, data: MOCK_PROPERTIES });
-});
-router.get('/:id', (req, res) => {
-  const p = MOCK_PROPERTIES.find(item => item.id === req.params.id || item._id === req.params.id);
-  if (!p) return res.status(404).json({ success: false, message: 'Not found' });
-  res.json({ success: true, data: p });
-});
+
+// Public routes
+router.get('/', getProperties);
+router.get('/my-properties', protect, authorize('owner', 'admin'), getMyProperties);
+router.get('/:id', getPropertyById);
+
+// Owner / Admin protected routes with ownership checks
+router.post('/', protect, authorize('owner', 'admin'), createProperty);
+router.put('/:id', protect, authorize('owner', 'admin'), updateProperty);
+router.patch('/:id/rooms/:roomId/beds/:bedId', protect, authorize('owner', 'admin'), updateBedOccupancy);
+router.delete('/:id', protect, authorize('owner', 'admin'), deleteProperty);
+
 export default router;
