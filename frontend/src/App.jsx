@@ -1,37 +1,40 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import HeroSearch from './components/HeroSearch';
-import CategoryBar from './components/CategoryBar';
-import PropertyCard from './components/PropertyCard';
-import { MOCK_PROPERTIES } from './data/mockProperties';
+import Home from './pages/Home';
+import PropertyList from './pages/PropertyList';
+import PropertyDetail from './pages/PropertyDetail';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import StudentDashboard from './pages/StudentDashboard';
+import OwnerDashboard from './pages/OwnerDashboard';
+import AdminDashboard from './pages/AdminDashboard';
+import NotFound from './pages/NotFound';
 
 export default function App() {
-  const [activeCategory, setActiveCategory] = useState('All');
-  const [query, setQuery] = useState('');
-
-  const filtered = MOCK_PROPERTIES.filter((p) => {
-    if (activeCategory === 'Girls Only' && p.genderPreference !== 'Girls') return false;
-    if (activeCategory === 'Boys Only' && p.genderPreference !== 'Boys') return false;
-    if (activeCategory === 'Meals Included' && !p.foodIncluded) return false;
-    if (query && !p.title.toLowerCase().includes(query.toLowerCase())) return false;
-    return true;
-  });
-
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
-      <Navbar />
-      <HeroSearch query={query} setQuery={setQuery} onSearch={() => {}} />
-      <CategoryBar activeCategory={activeCategory} onSelectCategory={setActiveCategory} />
-      <main className="max-w-7xl mx-auto px-4 py-8 flex-1">
-        <h2 className="text-xl font-bold mb-4">Available Accommodations ({filtered.length})</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.map((p) => (
-            <PropertyCard key={p.id} property={p} />
-          ))}
+    <AuthProvider>
+      <Router>
+        <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
+          <Navbar />
+          <main className="flex-1">
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/properties" element={<PropertyList />} />
+              <Route path="/properties/:id" element={<PropertyDetail />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/dashboard" element={<StudentDashboard />} />
+              <Route path="/owner/dashboard" element={<OwnerDashboard />} />
+              <Route path="/admin/dashboard" element={<AdminDashboard />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </main>
+          <Footer />
         </div>
-      </main>
-      <Footer />
-    </div>
+      </Router>
+    </AuthProvider>
   );
 }
