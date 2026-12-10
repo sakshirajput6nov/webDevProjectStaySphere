@@ -1,0 +1,19 @@
+{
+  "name": "staysphere-fullstack",
+  "version": "1.0.0",
+  "description": "StaySphere - Student & Young Professional PG/Flat Discovery and Booking Platform",
+  "private": true,
+  "browserslist": [
+    ">0.2%",
+    "not dead",
+    "not op_mini all"
+  ],
+  "scripts": {
+    "start": "node start-all.js",
+    "dev": "node start-all.js",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:backend": "npm start --prefix backend",
+    "build": "npm run build --prefix frontend",
+    "test": "npm test --prefix backend"
+  }
+}
