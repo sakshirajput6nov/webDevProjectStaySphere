@@ -1,0 +1,264 @@
+import mongoose from 'mongoose';
+import jwt from 'jsonwebtoken';
+import User from '../models/User.js';
+import Property from '../models/Property.js';
+
+const generateToken = (id) => {
+  return jwt.sign(
+    { id },
+    process.env.JWT_SECRET || 'staysphere_super_secret_jwt_key_2026_student_platform',
+    {
+      expiresIn: '30d',
+    }
+  );
+};
+
+// @desc    Register a new user (student or owner)
+// @route   POST /api/auth/register
+export const register = async (req, res) => {
+  try {
+    const { name, email, password, role, phone, college, company } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide name, email, and password.',
+      });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters long.',
+      });
+    }
+
+    // Role safety: public registration cannot create an 'admin'
+    const allowedRole = role === 'owner' ? 'owner' : 'student';
+
+    const userExists = await User.findOne({ email: email.toLowerCase().trim() });
+    if (userExists) {
+      return res.status(400).json({
+        success: false,
+        message: 'An account with this email already exists.',
+      });
+    }
+
+    const user = await User.create({
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      password,
+      role: allowedRole,
+      phone: phone?.trim(),
+      college: college?.trim(),
+      company: company?.trim(),
+    });
+
+    const token = generateToken(user._id);
+
+    res.status(201).json({
+      success: true,
+      token,
+      user: {
+        id: user._id,
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        phone: user.phone,
+        college: user.college,
+        company: user.company,
+        savedProperties: user.savedProperties || [],
+      },
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: err.message || 'Server error during registration.',
+    });
+  }
+};
+
+// @desc    Login user & get JWT token
+// @route   POST /api/auth/login
+export const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide both email and password.',
+      });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    if (!user || !(await user.matchPassword(password))) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password credentials.',
+      });
+    }
+
+    const token = generateToken(user._id);
+
+    res.status(200).json({
+      success: true,
+      token,
+      user: {
+        id: user._id,
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        phone: user.phone,
+        college: user.college,
+        company: user.company,
+        savedProperties: user.savedProperties || [],
+      },
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: err.message || 'Server error during login.',
+    });
+  }
+};
+
+// @desc    Get current logged in user
+// @route   GET /api/auth/me
+export const getMe = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('-password').populate('savedProperties');
+    res.status(200).json({
+      success: true,
+      user,
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: err.message,
+    });
+  }
+};
+
+// @desc    Update permitted profile fields
+// @route   PUT /api/auth/profile
+export const updateProfile = async (req, res) => {
+  try {
+    const { name, phone, college, company } = req.body;
+    const user = await User.findById(req.user._id);
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    if (name) user.name = name.trim();
+    if (phone !== undefined) user.phone = phone.trim();
+    if (college !== undefined && user.role === 'student') user.college = college.trim();
+    if (company !== undefined && user.role === 'owner') user.company = company.trim();
+
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      user: {
+        id: user._id,
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        phone: user.phone,
+        college: user.college,
+        company: user.company,
+        savedProperties: user.savedProperties || [],
+      },
+      message: 'Profile updated successfully.',
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Get student's saved properties
+// @route   GET /api/auth/saved-properties
+export const getSavedProperties = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).populate('savedProperties');
+    res.status(200).json(user?.savedProperties || []);
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Toggle save/bookmark property
+// @route   POST /api/auth/saved-properties/:propertyId
+export const toggleSaveProperty = async (req, res) => {
+  try {
+    const { propertyId } = req.params;
+    const user = await User.findById(req.user._id);
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    // Resolve property to real MongoDB ObjectId if propertyId is custom string
+    let propObjId = propertyId;
+    let propDoc = null;
+    if (mongoose.Types.ObjectId.isValid(propertyId)) {
+      propDoc = await Property.findById(propertyId);
+    }
+    if (!propDoc) {
+      propDoc = await Property.findOne({ id: propertyId });
+    }
+    if (propDoc) {
+      propObjId = propDoc._id;
+    }
+
+    if (!user.savedProperties) {
+      user.savedProperties = [];
+    }
+
+    const index = user.savedProperties.findIndex(
+      (id) => id.toString() === propObjId.toString()
+    );
+
+    let isSaved = false;
+    if (index > -1) {
+      user.savedProperties.splice(index, 1);
+      isSaved = false;
+    } else {
+      user.savedProperties.push(propObjId);
+      isSaved = true;
+    }
+
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      isSaved,
+      savedCount: user.savedProperties.length,
+      message: isSaved ? 'Property saved to favorites.' : 'Property removed from favorites.',
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Get all users (admin only)
+// @route   GET /api/auth/users
+export const getAllUsers = async (req, res) => {
+  try {
+    const users = await User.find().select('-password').sort({ createdAt: -1 });
+    res.status(200).json({
+      success: true,
+      count: users.length,
+      users,
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: err.message,
+    });
+  }
+};
