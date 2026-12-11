@@ -22,9 +22,19 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['student', 'owner', 'admin'],
+      enum: ['student', 'owner', 'vendor', 'security', 'admin'],
       default: 'student',
     },
+    avatar: {
+      type: String,
+      default: '/images/avatars/avatar-1.jpg',
+    },
+    assignedProperties: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Property',
+      },
+    ],
     phone: {
       type: String,
       trim: true,
@@ -37,14 +47,44 @@ const userSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    businessName: {
+      type: String,
+      trim: true,
+    },
+    vendorType: {
+      type: String,
+      enum: ['tiffin', 'dairy', 'produce', 'precut', 'furniture', 'multi'],
+      default: 'multi',
+    },
+    serviceCity: {
+      type: String,
+      trim: true,
+    },
     isVerified: {
       type: Boolean,
       default: true,
     },
+    addresses: [
+      {
+        label: { type: String, default: 'PG / Hostel' },
+        line1: { type: String, required: true },
+        landmark: String,
+        city: { type: String, required: true },
+        pincode: String,
+        phone: String,
+        isDefault: { type: Boolean, default: false },
+      },
+    ],
     savedProperties: [
       {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Property',
+      },
+    ],
+    savedFurniture: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'FurnitureListing',
       },
     ],
   },

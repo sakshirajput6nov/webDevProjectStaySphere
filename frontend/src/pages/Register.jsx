@@ -10,6 +10,8 @@ export default function Register() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [collegeOrCompany, setCollegeOrCompany] = useState('');
+  const [vendorType, setVendorType] = useState('multi');
+  const [serviceCity, setServiceCity] = useState('Ghaziabad');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
@@ -37,11 +39,15 @@ export default function Register() {
       role,
       college: role === 'student' ? collegeOrCompany : undefined,
       company: role === 'owner' ? collegeOrCompany : undefined,
+      businessName: role === 'vendor' ? collegeOrCompany : undefined,
+      vendorType: role === 'vendor' ? vendorType : undefined,
+      serviceCity: role === 'vendor' ? serviceCity : undefined,
     };
 
     const res = await register(payload);
     if (res.success) {
       if (role === 'owner') navigate('/owner/dashboard');
+      else if (role === 'vendor') navigate('/vendor/dashboard');
       else navigate('/dashboard');
     } else {
       setErrorMessage(res.error || 'Registration failed. Try again.');
@@ -65,28 +71,39 @@ export default function Register() {
         </div>
 
         {/* Role Toggle */}
-        <div className="mb-6 grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl text-xs font-bold">
+        <div className="mb-6 grid grid-cols-3 gap-1.5 bg-slate-100 p-1.5 rounded-2xl text-[11px] font-bold">
           <button
             type="button"
             onClick={() => setRole('student')}
-            className={`py-2 rounded-xl transition-all ${
+            className={`py-2 px-1 rounded-xl transition-all ${
               role === 'student'
                 ? 'bg-white text-brand-600 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            🎓 I am a Student / Tenant
+            Student / Pro
           </button>
           <button
             type="button"
             onClick={() => setRole('owner')}
-            className={`py-2 rounded-xl transition-all ${
+            className={`py-2 px-1 rounded-xl transition-all ${
               role === 'owner'
                 ? 'bg-white text-brand-600 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            🏢 I am a Property Owner
+            PG / Flat Owner
+          </button>
+          <button
+            type="button"
+            onClick={() => setRole('vendor')}
+            className={`py-2 px-1 rounded-xl transition-all ${
+              role === 'vendor'
+                ? 'bg-white text-brand-600 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Food / Vendor
           </button>
         </div>
 
@@ -148,7 +165,11 @@ export default function Register() {
 
           <div>
             <label className="block font-semibold text-slate-700 mb-1">
-              {role === 'student' ? 'College / University Name' : 'Company / PG Brand Name'}
+              {role === 'student'
+                ? 'College / University / Company'
+                : role === 'vendor'
+                ? 'Business / Kitchen Name'
+                : 'Company / PG Brand Name'}
             </label>
             <div className="relative">
               <Building className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
@@ -156,11 +177,47 @@ export default function Register() {
                 type="text"
                 value={collegeOrCompany}
                 onChange={(e) => setCollegeOrCompany(e.target.value)}
-                placeholder={role === 'student' ? 'e.g. Delhi University / IIT / VIT' : 'e.g. Skyline Residencies'}
+                placeholder={
+                  role === 'student'
+                    ? 'e.g. ABES / Delhi University / Infosys'
+                    : role === 'vendor'
+                    ? 'e.g. Maa Ki Rasoi Tiffin Service'
+                    : 'e.g. Skyline Residencies'
+                }
                 className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             </div>
           </div>
+
+          {role === 'vendor' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Service Category</label>
+                <select
+                  value={vendorType}
+                  onChange={(e) => setVendorType(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
+                >
+                  <option value="tiffin">Tiffin & Meals</option>
+                  <option value="dairy">Dairy Supplier</option>
+                  <option value="produce">Fruits & Vegetables</option>
+                  <option value="precut">Pre-Cut Produce</option>
+                  <option value="furniture">Furniture Partner</option>
+                  <option value="multi">Multi-Category Partner</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Primary Service City</label>
+                <input
+                  type="text"
+                  value={serviceCity}
+                  onChange={(e) => setServiceCity(e.target.value)}
+                  placeholder="e.g. Ghaziabad / Bangalore"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                />
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>

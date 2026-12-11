@@ -1,12 +1,46 @@
 import Property from '../models/Property.js';
 
+// Shared lookup helper accepting either Mongo ObjectId or custom string slug (e.g. 'prop-101')
+const findPropertyByIdOrSlug = async (idOrSlug) => {
+  if (!idOrSlug) return null;
+  if (idOrSlug.match(/^[0-9a-fA-F]{24}$/)) {
+    const byObjId = await Property.findById(idOrSlug);
+    if (byObjId) return byObjId;
+  }
+  return await Property.findOne({ id: idOrSlug });
+};
+
+// Shared authorization helper: admins bypass, owners must own the property
+const isAuthorizedOwnerOrAdmin = (property, user) => {
+  if (user.role === 'admin') return true;
+  if (property.owner?.userId && property.owner.userId.toString() !== user._id.toString()) {
+    return false;
+  }
+  return true;
+};
+
 // @desc    Get all properties with filtering, searching, and sorting (Public)
 // @route   GET /api/properties
 export const getProperties = async (req, res) => {
   try {
-    const { city, gender, propertyType, maxPrice, sharing, hasTour, q, sort } = req.query;
+    const {
+      city,
+      gender,
+      propertyType,
+      maxPrice,
+      sharing,
+      hasTour,
+      featured,
+      flatConfig,
+      includePending,
+      q,
+      sort,
+    } = req.query;
 
     const filter = {};
+    if (includePending !== 'true') {
+      filter.approvalStatus = { $ne: 'Rejected' };
+    }
 
     // Search keyword
     if (q && q.trim()) {
@@ -20,47 +54,43 @@ export const getProperties = async (req, res) => {
       ];
     }
 
-    // City filter
     if (city && city !== 'All Cities' && city !== 'All') {
       filter['address.city'] = { $regex: new RegExp(`^${city.trim()}$`, 'i') };
     }
-
-    // Gender filter
     if (gender && gender !== 'All') {
       filter.genderPreference = { $regex: new RegExp(`^${gender.trim()}$`, 'i') };
     }
-
-    // Property Type
     if (propertyType && propertyType !== 'All') {
       filter.propertyType = propertyType.trim();
     }
-
-    // Max Price
+    if (flatConfig && flatConfig !== 'All') {
+      filter.flatConfig = flatConfig.trim();
+    }
+    if (featured === 'true') {
+      filter.isFeatured = true;
+    }
     if (maxPrice && !isNaN(Number(maxPrice))) {
       filter['pricing.startingPrice'] = { $lte: Number(maxPrice) };
     }
-
-    // Sharing type
     if (sharing && sharing !== 'All') {
       filter['rooms.sharingType'] = { $regex: new RegExp(`^${sharing.trim()}$`, 'i') };
     }
-
-    // 360 Virtual Tour
     if (hasTour === 'true') {
       filter['virtualTour.panoramaUrl'] = { $exists: true, $ne: null };
     }
 
     let query = Property.find(filter);
 
-    // Sorting
-    if (sort === 'price_asc') {
+    if (sort === 'price_asc' || sort === 'budget') {
       query = query.sort({ 'pricing.startingPrice': 1 });
     } else if (sort === 'price_desc') {
       query = query.sort({ 'pricing.startingPrice': -1 });
     } else if (sort === 'rating') {
       query = query.sort({ rating: -1 });
+    } else if (sort === 'popular') {
+      query = query.sort({ reviewCount: -1, rating: -1 });
     } else {
-      query = query.sort({ createdAt: -1 });
+      query = query.sort({ isFeatured: -1, createdAt: -1 });
     }
 
     const properties = await query.exec();
@@ -77,13 +107,7 @@ export const getProperties = async (req, res) => {
 // @route   GET /api/properties/:id
 export const getPropertyById = async (req, res) => {
   try {
-    let property;
-    if (req.params.id.match(/^[0-9a-fA-F]{24}$/)) {
-      property = await Property.findById(req.params.id);
-    }
-    if (!property) {
-      property = await Property.findOne({ id: req.params.id });
-    }
+    const property = await findPropertyByIdOrSlug(req.params.id);
 
     if (!property) {
       return res.status(404).json({
@@ -150,18 +174,14 @@ export const createProperty = async (req, res) => {
 // @route   PUT /api/properties/:id
 export const updateProperty = async (req, res) => {
   try {
-    const property = await Property.findById(req.params.id);
+    const property = await findPropertyByIdOrSlug(req.params.id);
 
     if (!property) {
       return res.status(404).json({ success: false, message: 'Property not found' });
     }
 
     // Ownership check: Owners can only edit their own properties
-    if (
-      req.user.role !== 'admin' &&
-      property.owner?.userId &&
-      property.owner.userId.toString() !== req.user._id.toString()
-    ) {
+    if (!isAuthorizedOwnerOrAdmin(property, req.user)) {
       return res.status(403).json({
         success: false,
         message: 'Forbidden: You cannot modify another owner\'s property.',
@@ -170,9 +190,11 @@ export const updateProperty = async (req, res) => {
 
     // Prevent updating owner userId
     const updateData = { ...req.body };
-    delete updateData.owner?.userId;
+    if (updateData.owner) {
+      delete updateData.owner.userId;
+    }
 
-    const updated = await Property.findByIdAndUpdate(req.params.id, updateData, {
+    const updated = await Property.findByIdAndUpdate(property._id, updateData, {
       new: true,
       runValidators: true,
     });
@@ -187,6 +209,41 @@ export const updateProperty = async (req, res) => {
   }
 };
 
+// @desc    Approve, Reject, or Toggle verification status of a property (Admin only)
+// @route   PATCH /api/properties/:id/verify
+export const verifyProperty = async (req, res) => {
+  try {
+    const property = await findPropertyByIdOrSlug(req.params.id);
+    if (!property) {
+      return res.status(404).json({ success: false, message: 'Property not found' });
+    }
+
+    const { approvalStatus, verified } = req.body;
+    if (approvalStatus && ['Approved', 'Rejected', 'Pending'].includes(approvalStatus)) {
+      property.approvalStatus = approvalStatus;
+      property.owner = {
+        ...(property.owner || {}),
+        verified: approvalStatus === 'Approved',
+      };
+    } else {
+      const nextVerified =
+        typeof verified === 'boolean' ? verified : !property.owner?.verified;
+      property.owner = { ...(property.owner || {}), verified: nextVerified };
+      property.approvalStatus = nextVerified ? 'Approved' : 'Pending';
+    }
+
+    await property.save();
+
+    res.status(200).json({
+      success: true,
+      property,
+      message: `Property approval status updated to ${property.approvalStatus}.`,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
 // @desc    Update bed occupancy status (Owner or Admin)
 // @route   PATCH /api/properties/:id/rooms/:roomId/beds/:bedId
 export const updateBedOccupancy = async (req, res) => {
@@ -194,17 +251,13 @@ export const updateBedOccupancy = async (req, res) => {
     const { id, roomId, bedId } = req.params;
     const { isOccupied, tenant } = req.body;
 
-    const property = await Property.findById(id);
+    const property = await findPropertyByIdOrSlug(id);
     if (!property) {
       return res.status(404).json({ success: false, message: 'Property not found' });
     }
 
     // Ownership check: Verify caller owns this property
-    if (
-      req.user.role !== 'admin' &&
-      property.owner?.userId &&
-      property.owner.userId.toString() !== req.user._id.toString()
-    ) {
+    if (!isAuthorizedOwnerOrAdmin(property, req.user)) {
       return res.status(403).json({
         success: false,
         message: 'Forbidden: You cannot modify another owner\'s inventory.',
@@ -240,25 +293,21 @@ export const updateBedOccupancy = async (req, res) => {
 // @route   DELETE /api/properties/:id
 export const deleteProperty = async (req, res) => {
   try {
-    const property = await Property.findById(req.params.id);
+    const property = await findPropertyByIdOrSlug(req.params.id);
 
     if (!property) {
       return res.status(404).json({ success: false, message: 'Property not found' });
     }
 
     // Ownership check: Owners can only delist their own property
-    if (
-      req.user.role !== 'admin' &&
-      property.owner?.userId &&
-      property.owner.userId.toString() !== req.user._id.toString()
-    ) {
+    if (!isAuthorizedOwnerOrAdmin(property, req.user)) {
       return res.status(403).json({
         success: false,
         message: 'Forbidden: You cannot delist another owner\'s property.',
       });
     }
 
-    await Property.findByIdAndDelete(req.params.id);
+    await Property.findByIdAndDelete(property._id);
 
     res.status(200).json({ success: true, message: 'Property delisted successfully.' });
   } catch (err) {

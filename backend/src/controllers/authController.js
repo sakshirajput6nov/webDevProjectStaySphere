@@ -13,11 +13,41 @@ const generateToken = (id) => {
   );
 };
 
-// @desc    Register a new user (student or owner)
+const formatUserPayload = (user) => ({
+  id: user._id,
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  phone: user.phone,
+  college: user.college,
+  company: user.company,
+  businessName: user.businessName,
+  vendorType: user.vendorType,
+  serviceCity: user.serviceCity,
+  avatar: user.avatar || '/images/avatars/avatar-1.jpg',
+  assignedProperties: user.assignedProperties || [],
+  addresses: user.addresses || [],
+  savedProperties: user.savedProperties || [],
+  savedFurniture: user.savedFurniture || [],
+});
+
+// @desc    Register a new user (student, owner, or vendor)
 // @route   POST /api/auth/register
 export const register = async (req, res) => {
   try {
-    const { name, email, password, role, phone, college, company } = req.body;
+    const {
+      name,
+      email,
+      password,
+      role,
+      phone,
+      college,
+      company,
+      businessName,
+      vendorType,
+      serviceCity,
+    } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -34,7 +64,7 @@ export const register = async (req, res) => {
     }
 
     // Role safety: public registration cannot create an 'admin'
-    const allowedRole = role === 'owner' ? 'owner' : 'student';
+    const allowedRole = ['owner', 'vendor'].includes(role) ? role : 'student';
 
     const userExists = await User.findOne({ email: email.toLowerCase().trim() });
     if (userExists) {
@@ -52,6 +82,9 @@ export const register = async (req, res) => {
       phone: phone?.trim(),
       college: college?.trim(),
       company: company?.trim(),
+      businessName: businessName?.trim(),
+      vendorType: allowedRole === 'vendor' ? vendorType || 'multi' : undefined,
+      serviceCity: serviceCity?.trim(),
     });
 
     const token = generateToken(user._id);
@@ -59,17 +92,7 @@ export const register = async (req, res) => {
     res.status(201).json({
       success: true,
       token,
-      user: {
-        id: user._id,
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        phone: user.phone,
-        college: user.college,
-        company: user.company,
-        savedProperties: user.savedProperties || [],
-      },
+      user: formatUserPayload(user),
     });
   } catch (err) {
     res.status(500).json({
@@ -105,17 +128,7 @@ export const login = async (req, res) => {
     res.status(200).json({
       success: true,
       token,
-      user: {
-        id: user._id,
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        phone: user.phone,
-        college: user.college,
-        company: user.company,
-        savedProperties: user.savedProperties || [],
-      },
+      user: formatUserPayload(user),
     });
   } catch (err) {
     res.status(500).json({
@@ -146,7 +159,7 @@ export const getMe = async (req, res) => {
 // @route   PUT /api/auth/profile
 export const updateProfile = async (req, res) => {
   try {
-    const { name, phone, college, company } = req.body;
+    const { name, phone, college, company, businessName, serviceCity } = req.body;
     const user = await User.findById(req.user._id);
 
     if (!user) {
@@ -157,24 +170,80 @@ export const updateProfile = async (req, res) => {
     if (phone !== undefined) user.phone = phone.trim();
     if (college !== undefined && user.role === 'student') user.college = college.trim();
     if (company !== undefined && user.role === 'owner') user.company = company.trim();
+    if (businessName !== undefined && user.role === 'vendor') user.businessName = businessName.trim();
+    if (serviceCity !== undefined && user.role === 'vendor') user.serviceCity = serviceCity.trim();
 
     await user.save();
 
     res.status(200).json({
       success: true,
-      user: {
-        id: user._id,
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        phone: user.phone,
-        college: user.college,
-        company: user.company,
-        savedProperties: user.savedProperties || [],
-      },
+      user: formatUserPayload(user),
       message: 'Profile updated successfully.',
     });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Get saved delivery addresses
+// @route   GET /api/auth/addresses
+export const getAddresses = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('addresses');
+    res.status(200).json(user?.addresses || []);
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Add a saved delivery address
+// @route   POST /api/auth/addresses
+export const addAddress = async (req, res) => {
+  try {
+    const { label, line1, landmark, city, pincode, phone, isDefault } = req.body;
+    if (!line1 || !city) {
+      return res.status(400).json({ success: false, message: 'Street address and city are required.' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    if (!user.addresses) user.addresses = [];
+    if (isDefault) {
+      user.addresses.forEach((a) => {
+        a.isDefault = false;
+      });
+    }
+
+    user.addresses.push({
+      label: label?.trim() || 'PG / Room',
+      line1: line1.trim(),
+      landmark: landmark?.trim(),
+      city: city.trim(),
+      pincode: pincode?.trim(),
+      phone: phone?.trim() || user.phone,
+      isDefault: isDefault || user.addresses.length === 0,
+    });
+
+    await user.save();
+    res.status(201).json({ success: true, addresses: user.addresses });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// @desc    Delete a saved delivery address
+// @route   DELETE /api/auth/addresses/:addressId
+export const deleteAddress = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    user.addresses = (user.addresses || []).filter(
+      (a) => a._id.toString() !== req.params.addressId
+    );
+    await user.save();
+    res.status(200).json({ success: true, addresses: user.addresses });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -260,5 +329,34 @@ export const getAllUsers = async (req, res) => {
       success: false,
       message: err.message,
     });
+  }
+};
+
+// @desc    Update a user's role (admin only)
+// @route   PATCH /api/auth/users/:id/role
+export const updateUserRole = async (req, res) => {
+  try {
+    const { role } = req.body;
+    if (!['student', 'owner', 'vendor', 'security', 'admin'].includes(role)) {
+      return res.status(400).json({ success: false, message: 'Invalid role specified.' });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { role },
+      { new: true, runValidators: true }
+    ).select('-password');
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    res.status(200).json({
+      success: true,
+      user,
+      message: `Updated ${user.name}'s role to ${role}.`,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
 };

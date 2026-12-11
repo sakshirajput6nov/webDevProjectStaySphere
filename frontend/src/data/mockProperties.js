@@ -4341,13 +4341,135 @@ export const MOCK_PROPERTIES = [
         ]
       }
     ]
+  },
+  {
+    "id": "prop-123",
+    "title": "CampusGate Student Hostel Ghaziabad",
+    "tagline": "Budget-friendly boys hostel near ABES, KIET & Raj Nagar Extension with tiffin-ready pantry",
+    "description": "Designed for engineering and management students moving to Ghaziabad, CampusGate Hostel offers twin and triple rooms, high-speed WiFi, study lounge, RO water, biometric gate access, and an interactive 360-degree virtual tour.",
+    "propertyType": "Hostel",
+    "genderPreference": "Boys",
+    "address": {
+      "street": "NH-24 Bypass, Crossing Republik",
+      "city": "Ghaziabad",
+      "state": "Uttar Pradesh",
+      "pincode": "201009",
+      "landmark": "Near ABES Engineering College & Shaheed Sthal Metro",
+      "coordinates": {
+        "lat": 28.6345,
+        "lng": 77.4452
+      }
+    },
+    "pricing": {
+      "startingPrice": 6200,
+      "securityDeposit": 6200,
+      "maintenanceFee": 800,
+      "electricityRule": "₹8/unit as per sub-meter",
+      "noticePeriodDays": 30
+    },
+    "images": [
+      "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1588854337236-6889d631faa8?auto=format&fit=crop&w=1000&q=80"
+    ],
+    "gallery": [
+      {
+        "url": "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1000&q=80",
+        "category": "bedroom",
+        "caption": "Twin sharing student hostel bedroom"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1000&q=80",
+        "category": "living",
+        "caption": "Common study & lounge hall"
+      }
+    ],
+    "virtualTour": {
+      "type": "equirectangular",
+      "panoramaUrl": "/panoramas/campus-residence.jpg",
+      "previewUrl": "/panoramas/study-hall.jpg",
+      "scenes": [
+        { "id": "bedroom", "title": "Twin Student Room", "panoramaUrl": "/panoramas/campus-residence.jpg", "hotSpots": [] },
+        { "id": "study", "title": "Common Study Hall", "panoramaUrl": "/panoramas/study-hall.jpg", "hotSpots": [] }
+      ]
+    },
+    "amenities": ["High-Speed WiFi", "Power Backup", "Daily Housekeeping", "Biometric Access", "Food Included"],
+    "foodIncluded": true,
+    "rating": 4.7,
+    "reviewCount": 31,
+    "owner": { "name": "Vikram Malhotra", "phone": "+91 91234 56789", "email": "owner@staysphere.com", "verified": true },
+    "rooms": [
+      {
+        "roomId": "room-gzb1",
+        "roomNumber": "101",
+        "sharingType": "Double",
+        "floor": 1,
+        "rentPerBed": 6800,
+        "hasBalcony": true,
+        "hasAttachedBathroom": true,
+        "beds": [
+          { "bedId": "bed-gzb1-A", "bedNumber": "Bed A", "isOccupied": false, "tenant": null },
+          { "bedId": "bed-gzb1-B", "bedNumber": "Bed B", "isOccupied": true, "tenant": { "name": "Rohan Verma", "college": "ABES" } }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "prop-124",
+    "title": "ScholarHub Girls Residency & Hostel",
+    "tagline": "24x7 warden-supervised girls hostel in Koramangala with rooftop dining & study pods",
+    "description": "Modern boutique hostel crafted for female university students and interns. Features biometric access, housekeeping, fast WiFi, laundry, and 360-degree virtual tour walkthrough.",
+    "propertyType": "Hostel",
+    "genderPreference": "Girls",
+    "address": {
+      "street": "8th Block, Koramangala",
+      "city": "Bangalore",
+      "state": "Karnataka",
+      "pincode": "560095",
+      "landmark": "Near Jyoti Nivas College",
+      "coordinates": { "lat": 12.9389, "lng": 77.6194 }
+    },
+    "pricing": { "startingPrice": 7900, "securityDeposit": 8000, "maintenanceFee": 1000, "electricityRule": "Fixed ₹500/mo AC optional", "noticePeriodDays": 30 },
+    "images": [
+      "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1000&q=80"
+    ],
+    "virtualTour": {
+      "type": "equirectangular",
+      "panoramaUrl": "/panoramas/deluxe-bedroom.jpg",
+      "scenes": [{ "id": "bedroom", "title": "Girls Hostel Room", "panoramaUrl": "/panoramas/deluxe-bedroom.jpg", "hotSpots": [] }]
+    },
+    "amenities": ["High-Speed WiFi", "Air Conditioning", "Biometric Access", "Washing Machine", "Food Included"],
+    "foodIncluded": true,
+    "rating": 4.9,
+    "reviewCount": 42,
+    "owner": { "name": "Vikram Malhotra", "phone": "+91 91234 56789", "email": "owner@staysphere.com", "verified": true },
+    "rooms": [
+      {
+        "roomId": "room-sh1",
+        "roomNumber": "204",
+        "sharingType": "Double",
+        "floor": 2,
+        "rentPerBed": 7900,
+        "hasBalcony": true,
+        "hasAttachedBathroom": true,
+        "beds": [
+          { "bedId": "bed-sh1-A", "bedNumber": "Bed A", "isOccupied": false, "tenant": null },
+          { "bedId": "bed-sh1-B", "bedNumber": "Bed B", "isOccupied": false, "tenant": null }
+        ]
+      }
+    ]
   }
 ];
 
-export const CITIES = ["All Cities","Bangalore","Delhi","Pune","Hyderabad","Mumbai","Chennai"];
+export const CITIES = ["All Cities","Noida","Greater Noida","Ghaziabad","Delhi","Gurgaon","Bangalore","Pune","Hyderabad","Mumbai","Chennai"];
 export const GENDER_OPTIONS = ["All","Boys","Girls","Unisex"];
-export const PROPERTY_TYPES = ["All","PG","Flat"];
-export const SHARING_TYPES = ["All","Single","Double","Triple"];
+export const PROPERTY_TYPES = ["All","PG","Flat","Hostel"];
+export const SHARING_TYPES = ["All","Single","Double","Triple","Dormitory"];
 export const AMENITIES_LIST = [
   "High-Speed WiFi",
   "Air Conditioning",

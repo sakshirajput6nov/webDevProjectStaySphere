@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Search,
@@ -13,11 +13,16 @@ import {
   Users,
   Award,
   Zap,
-  Star
+  Star,
+  Utensils,
+  Milk,
+  Sofa
 } from 'lucide-react';
 import PropertyCard from '../components/PropertyCard';
 import PannellumViewer from '../components/PannellumViewer';
 import { MOCK_PROPERTIES, CITIES } from '../data/mockProperties';
+import { PROPERTY_TYPE_SHOWCASE, FACILITIES_CATALOG } from '../data/facilityAssets';
+import api from '../services/api';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -25,6 +30,18 @@ export default function Home() {
   const [selectedGender, setSelectedGender] = useState('');
   const [selectedBudget, setSelectedBudget] = useState('');
   const [activeTabCity, setActiveTabCity] = useState('All');
+  const [liveProperties, setLiveProperties] = useState(MOCK_PROPERTIES);
+
+  useEffect(() => {
+    api
+      .get('/properties')
+      .then((res) => {
+        if (Array.isArray(res.data) && res.data.length > 0) {
+          setLiveProperties(res.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -35,9 +52,11 @@ export default function Home() {
     navigate(`/properties?${params.toString()}`);
   };
 
-  const filteredFeatured = activeTabCity === 'All'
-    ? MOCK_PROPERTIES
-    : MOCK_PROPERTIES.filter((p) => p.address.city.toLowerCase() === activeTabCity.toLowerCase());
+  const filteredFeatured = (
+    activeTabCity === 'All'
+      ? liveProperties.filter((p) => p.isFeatured).concat(liveProperties.filter((p) => !p.isFeatured))
+      : liveProperties.filter((p) => p.address?.city?.toLowerCase() === activeTabCity.toLowerCase())
+  ).slice(0, 6);
 
   return (
     <div className="space-y-20 pb-20">
@@ -50,17 +69,17 @@ export default function Home() {
             {/* Pill */}
             <div className="inline-flex items-center gap-2 bg-brand-100 text-brand-800 text-xs font-bold px-3.5 py-1.5 rounded-full mb-6 border border-brand-200 shadow-sm">
               <Sparkles className="w-4 h-4 text-brand-600" />
-              <span>Next-Gen Student & Young Professional Living</span>
+              <span>Find Your Space. Simplify Your Life.</span>
             </div>
 
             {/* Main Headline */}
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
-              Experience Your PG in <span className="bg-gradient-to-r from-brand-600 to-brand-800 bg-clip-text text-transparent">360° Virtual Reality</span> Before You Book.
+              PGs, 360° Tours, Tiffins, Fresh Produce & <span className="bg-gradient-to-r from-brand-600 to-brand-800 bg-clip-text text-transparent">Furniture</span> in One App.
             </h1>
 
             {/* Subtext */}
             <p className="mt-5 text-base sm:text-lg text-slate-600 leading-relaxed">
-              Zero brokerage. Transparent room and individual bed availability. Verified student communities near top universities and IT hubs across India.
+              Moving cities for college or work? Discover verified PGs, hostels & flats with 360° tours, subscribe to daily tiffins & milk, order zero-prep pre-cut fruits/veggies, and furnish your room affordably.
             </p>
           </div>
 
@@ -152,9 +171,64 @@ export default function Home() {
               <span className="text-xs text-slate-500 font-medium">Brokerage Fees</span>
             </div>
             <div className="bg-white/80 backdrop-blur-sm p-4 rounded-xl border border-slate-200">
-              <span className="text-2xl font-extrabold text-slate-900 block">18,500+</span>
-              <span className="text-xs text-slate-500 font-medium">Happy Students Placed</span>
+              <span className="text-2xl font-extrabold text-slate-900 block">4-in-1</span>
+              <span className="text-xs text-slate-500 font-medium">Stay • Food • Pre-Cut • Furniture</span>
             </div>
+          </div>
+
+          {/* 4-Pillar Ecosystem Strip */}
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
+            <Link
+              to="/properties"
+              className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-brand-400 hover:shadow-lg transition-all flex items-start gap-3.5"
+            >
+              <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center flex-shrink-0">
+                <Bed className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 text-sm">PGs, Hostels & Flats</h3>
+                <p className="text-xs text-slate-500 mt-0.5">360° room walkthroughs & bed availability</p>
+              </div>
+            </Link>
+
+            <Link
+              to="/tiffin"
+              className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-amber-400 hover:shadow-lg transition-all flex items-start gap-3.5"
+            >
+              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
+                <Utensils className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 text-sm">Tiffins & Daily Dairy</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Breakfast/Lunch/Dinner plans & fresh milk</p>
+              </div>
+            </Link>
+
+            <Link
+              to="/pre-cut"
+              className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 hover:shadow-lg transition-all flex items-start gap-3.5"
+            >
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                <Milk className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 text-sm">Pre-Cut Fruits & Veggies</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Washed, peeled & chopped bowls — zero prep</p>
+              </div>
+            </Link>
+
+            <Link
+              to="/furniture"
+              className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:shadow-lg transition-all flex items-start gap-3.5"
+            >
+              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                <Sofa className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 text-sm">Furniture Marketplace</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Buy or sell second-hand study desks & beds</p>
+              </div>
+            </Link>
           </div>
         </div>
       </section>
@@ -225,7 +299,7 @@ export default function Home() {
 
           {/* City Filter Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-2 sm:pb-0">
-            {['All', 'Bangalore', 'Delhi', 'Pune', 'Hyderabad'].map((city) => (
+            {['All', 'Noida', 'Greater Noida', 'Ghaziabad', 'Delhi', 'Gurgaon', 'Bangalore', 'Pune', 'Hyderabad'].map((city) => (
               <button
                 key={city}
                 onClick={() => setActiveTabCity(city)}
@@ -253,9 +327,152 @@ export default function Home() {
             to="/properties"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-slate-300 hover:border-brand-500 bg-white hover:bg-brand-50 text-slate-800 hover:text-brand-700 font-bold text-xs transition-all shadow-sm"
           >
-            <span>View All Available Properties</span>
+            <span>View All {liveProperties.length}+ Available Properties</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
+        </div>
+      </section>
+
+      {/* Visual Property Types & Facilities Gallery */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <div>
+          <div className="mb-6">
+            <h2 className="text-2xl font-extrabold text-slate-900">Browse by Accommodation Style</h2>
+            <p className="text-xs text-slate-500 mt-1">
+              From shared PGs & university hostels to independent studio, 1BHK, 2BHK, and 3BHK apartments.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {PROPERTY_TYPE_SHOWCASE.map((item) => (
+              <Link
+                key={item.label}
+                to={item.query}
+                className="group relative rounded-2xl overflow-hidden aspect-[4/3] bg-slate-200 border border-slate-200 shadow-sm hover:shadow-xl transition-all"
+              >
+                <img
+                  src={item.image}
+                  alt={item.label}
+                  loading="lazy"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-3.5">
+                  <span className="text-xs sm:text-sm font-bold text-white">{item.label}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div className="mb-5">
+            <h2 className="text-2xl font-extrabold text-slate-900">Explore Campus & Living Facilities</h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Preview real amenities available across verified StaySphere hostels, PGs, and gated apartments.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+            {[
+              { label: 'Swimming Pool', image: '/images/facilities/swimming-pool.jpg' },
+              { label: 'Fitness Gym', image: '/images/facilities/gym.jpg' },
+              { label: 'Laundry Room', image: '/images/facilities/laundry-room.jpg' },
+              { label: 'Dedicated Parking', image: '/images/facilities/parking.jpg' },
+              { label: 'Garden Courtyard', image: '/images/facilities/garden.jpg' },
+              { label: 'CCTV & Security', image: '/images/facilities/cctv-security.jpg' },
+              { label: 'Front Reception', image: '/images/facilities/reception.jpg' },
+              { label: 'Mess & Cafeteria', image: '/images/facilities/mess-cafeteria.jpg' },
+              { label: 'Wi-Fi Workspace', image: '/images/facilities/wifi-workspace.jpg' },
+              { label: 'Indoor Games', image: '/images/facilities/indoor-games.jpg' },
+              { label: 'Outdoor Sports', image: '/images/facilities/outdoor-sports.jpg' },
+              { label: 'Study Area', image: '/images/accommodation/study-area.jpg' },
+            ].map((fac) => (
+              <div
+                key={fac.label}
+                className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition-shadow"
+              >
+                <img
+                  src={fac.image}
+                  alt={fac.label}
+                  loading="lazy"
+                  className="w-full h-24 object-cover"
+                />
+                <div className="p-2 text-center">
+                  <span className="text-[11px] font-bold text-slate-800">{fac.label}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Everyday Conveniences Spotlight: Essentials, Pre-Cut & Furniture */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center max-w-2xl mx-auto mb-10">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+            Everything Beyond Rent — Sorted in One Account
+          </h2>
+          <p className="text-sm text-slate-500 mt-2">
+            From your morning milk & tiffin to study tables when relocating to cities like Ghaziabad, Delhi, or Bangalore.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-gradient-to-br from-amber-50 to-white rounded-3xl p-6 border border-amber-200 shadow-sm flex flex-col justify-between space-y-4">
+            <div>
+              <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full mb-3">
+                Food & Daily Essentials
+              </span>
+              <h3 className="text-lg font-extrabold text-slate-900 mb-2">
+                Home-Style Tiffins, Milk, Curd & Paneer
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Subscribe to monthly veg/protein tiffins or schedule daily 7 AM milk, curd, paneer & farm-fresh fruit baskets right to your PG door.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Link to="/tiffin" className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs">
+                Tiffin Plans
+              </Link>
+              <Link to="/essentials" className="px-4 py-2 rounded-xl bg-white border border-amber-300 text-amber-800 font-bold text-xs">
+                Daily Dairy
+              </Link>
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-emerald-50 to-white rounded-3xl p-6 border border-emerald-200 shadow-sm flex flex-col justify-between space-y-4">
+            <div>
+              <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full mb-3">
+                Ready-to-Use Produce
+              </span>
+              <h3 className="text-lg font-extrabold text-slate-900 mb-2">
+                Pre-Cut Fruit Bowls & Chopped Veggies
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Zero peeling, zero chopping. Ozone-washed diced onions, tomatoes, stir-fry mixes & fresh fruit bowls sealed fresh under 2 hours of dispatch.
+              </p>
+            </div>
+            <Link to="/pre-cut" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs w-fit">
+              <span>Order Pre-Cut Produce</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="bg-gradient-to-br from-indigo-50 to-white rounded-3xl p-6 border border-indigo-200 shadow-sm flex flex-col justify-between space-y-4">
+            <div>
+              <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full mb-3">
+                Buy & Sell Furniture
+              </span>
+              <h3 className="text-lg font-extrabold text-slate-900 mb-2">
+                Student Study Tables, Chairs & Mattresses
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Grab gently used study desks, ergonomic chairs, wardrobes & new mattresses from verified students and coordinate pickup directly.
+              </p>
+            </div>
+            <Link to="/furniture" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs w-fit">
+              <span>Explore Marketplace</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
       </section>
 

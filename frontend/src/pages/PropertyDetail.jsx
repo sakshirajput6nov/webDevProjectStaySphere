@@ -32,6 +32,7 @@ import RentCalculator from '../components/RentCalculator';
 import ScheduleVisitModal from '../components/ScheduleVisitModal';
 import BookingModal from '../components/BookingModal';
 import { MOCK_PROPERTIES } from '../data/mockProperties';
+import { getFacilityImageForAmenity, getPropertyFallbackImage, FALLBACK_AVATAR_IMAGE } from '../data/facilityAssets';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -52,11 +53,66 @@ export default function PropertyDetail() {
   const [selectedBed, setSelectedBed] = useState(null);
   const [calculatorPlan, setCalculatorPlan] = useState(null);
 
-  // Modals
+  // Modals & Reviews
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [saveLoading, setSaveLoading] = useState(false);
+
+  const [reviews, setReviews] = useState([]);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [revRating, setRevRating] = useState(5);
+  const [revTitle, setRevTitle] = useState('');
+  const [revDescription, setRevDescription] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  useEffect(() => {
+    if (!property?._id && !property?.id) return;
+    setReviewsLoading(true);
+    api
+      .get(`/reviews/property/${property._id || property.id}`)
+      .then((res) => {
+        if (Array.isArray(res.data?.reviews)) {
+          setReviews(res.data.reviews);
+        }
+      })
+      .catch(() => setReviews([]))
+      .finally(() => setReviewsLoading(false));
+  }, [property?._id, property?.id]);
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!isAuthenticated) {
+      alert('Please log in to post a review.');
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      const res = await api.post('/reviews', {
+        propertyId: property._id || property.id,
+        rating: revRating,
+        title: revTitle,
+        description: revDescription,
+      });
+      if (res.data?.review) {
+        setReviews((prev) => [res.data.review, ...prev]);
+        if (res.data.propertyStats) {
+          setProperty((prev) => ({
+            ...prev,
+            rating: res.data.propertyStats.rating,
+            reviewCount: res.data.propertyStats.reviewCount,
+          }));
+        }
+        setRevTitle('');
+        setRevDescription('');
+        setRevRating(5);
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to submit review.');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   // Reset state on id change and fetch property
   useEffect(() => {
@@ -415,15 +471,15 @@ export default function PropertyDetail() {
                 </div>
               ) : (
                 <img
-                  src={currentGalleryItem?.url || property.images?.[0]}
+                  src={currentGalleryItem?.url || property.images?.[0] || getPropertyFallbackImage(property)}
                   alt={currentGalleryItem?.caption || property.title}
                   className={`w-full h-full object-cover transition-opacity duration-300 ${
                     imgLoading ? 'opacity-0' : 'opacity-100'
                   }`}
                   onLoad={() => setImgLoading(false)}
-                  onError={() => {
+                  onError={(e) => {
+                    e.currentTarget.src = getPropertyFallbackImage(property);
                     setImgLoading(false);
-                    setImgError(true);
                   }}
                   loading="lazy"
                 />
@@ -600,22 +656,43 @@ export default function PropertyDetail() {
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/60">
                 <span className="text-[10px] text-slate-400 font-bold uppercase block">Security Deposit</span>
                 <span className="text-xs font-bold text-slate-800">
-                  ₹{property.pricing?.securityDeposit?.toLocaleString('en-IN')} (Refundable)
+                  ₹{property.pricing?.securityDeposit?.toLocaleString('en-IN')}
                 </span>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/60">
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">Notice Period</span>
-                <span className="text-xs font-bold text-slate-800">{property.pricing?.noticePeriodDays || 30} Days</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase block">Furnishing</span>
+                <span className="text-xs font-bold text-slate-800">
+                  {property.furnishingStatus || 'Fully Furnished'}
+                </span>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/60">
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">Electricity</span>
-                <span className="text-xs font-bold text-slate-800">{property.pricing?.electricityRule || 'Per meter'}</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase block">Available From</span>
+                <span className="text-xs font-bold text-emerald-700">
+                  {property.availableFrom || 'Immediate'}
+                </span>
               </div>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/60">
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">Brokerage</span>
-                <span className="text-xs font-bold text-emerald-600">₹0 (Zero)</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                  {property.pricing?.yearlyPrice ? 'Yearly Hostel Plan' : 'Parking / Baths'}
+                </span>
+                <span className="text-xs font-bold text-slate-800">
+                  {property.pricing?.yearlyPrice
+                    ? `₹${property.pricing.yearlyPrice.toLocaleString('en-IN')}/yr`
+                    : `${property.bathroomsCount || 1} Bath • ${property.parkingAvailable !== false ? 'Parking Yes' : 'No Parking'}`}
+                </span>
               </div>
             </div>
+
+            {property.rules?.length > 0 && (
+              <div className="pt-3 border-t border-slate-100 text-xs">
+                <span className="font-bold text-slate-800 block mb-1.5">House Rules & Entry Guidelines</span>
+                <ul className="list-disc pl-5 space-y-1 text-slate-600">
+                  {property.rules.map((r, i) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           {/* Room and Individual Bed Availability Grid (Requirement #6) */}
@@ -625,17 +702,132 @@ export default function PropertyDetail() {
             onSelectBed={handleSelectBed}
           />
 
-          {/* Amenities Checklist */}
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-            <h3 className="text-lg font-bold text-slate-900 mb-4">Furnishings & Amenities</h3>
+          {/* Amenities & Visual Facilities Grid */}
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <div>
+              <h3 className="text-lg font-bold text-slate-900">Furnishings & Visual Facilities</h3>
+              <p className="text-xs text-slate-500">Every core facility mapped to verified interior & campus photography.</p>
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
               {property.amenities?.map((amenity, idx) => (
-                <div key={idx} className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <CheckCircle2 className="w-4 h-4 text-brand-600 flex-shrink-0" />
-                  <span className="font-medium text-slate-700">{amenity}</span>
+                <div key={idx} className="rounded-xl overflow-hidden bg-slate-50 border border-slate-200 flex flex-col">
+                  <img
+                    src={getFacilityImageForAmenity(amenity)}
+                    alt={amenity}
+                    loading="lazy"
+                    className="w-full h-24 object-cover"
+                  />
+                  <div className="p-2.5 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-brand-600 flex-shrink-0" />
+                    <span className="font-semibold text-slate-800 truncate">{amenity}</span>
+                  </div>
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Student Reviews & Ratings Section */}
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Resident Reviews & Ratings</h3>
+                <p className="text-xs text-slate-500">Average calculated live from resident & demonstration reviews.</p>
+              </div>
+              <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl text-sm font-extrabold text-amber-800">
+                <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
+                <span>{property.rating || 4.8} / 5</span>
+                <span className="text-xs font-normal text-amber-700">({reviews.length || property.reviewCount || 0})</span>
+              </div>
+            </div>
+
+            {reviewsLoading ? (
+              <div className="h-24 rounded-xl bg-slate-100 animate-pulse" />
+            ) : reviews.length === 0 ? (
+              <p className="text-xs text-slate-500 py-4 text-center">No reviews posted yet. Be the first resident to share feedback!</p>
+            ) : (
+              <div className="space-y-3">
+                {reviews.map((rev) => (
+                  <div key={rev._id} className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <img
+                          src={rev.userAvatar || FALLBACK_AVATAR_IMAGE}
+                          alt={rev.userName}
+                          onError={(e) => {
+                            e.currentTarget.src = FALLBACK_AVATAR_IMAGE;
+                          }}
+                          className="w-8 h-8 rounded-full object-cover border border-slate-200"
+                        />
+                        <div>
+                          <span className="font-bold text-slate-900 block">
+                            {rev.userName}{' '}
+                            {rev.isDemo && (
+                              <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 ml-1">
+                                Demo Review
+                              </span>
+                            )}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {new Date(rev.reviewDate || rev.createdAt).toLocaleDateString('en-IN', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">
+                        <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                        {rev.rating}.0
+                      </span>
+                    </div>
+                    <h4 className="font-bold text-slate-800 pt-1">{rev.title}</h4>
+                    <p className="text-slate-600 leading-relaxed">{rev.description}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Submit Review Form */}
+            {isAuthenticated && (
+              <form onSubmit={handleSubmitReview} className="pt-4 border-t border-slate-100 space-y-3 text-xs">
+                <h4 className="font-bold text-slate-900">Write a Review</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <select
+                    value={revRating}
+                    onChange={(e) => setRevRating(Number(e.target.value))}
+                    className="px-3 py-2 rounded-xl border border-slate-300 font-semibold"
+                  >
+                    {[5, 4, 3, 2, 1].map((r) => (
+                      <option key={r} value={r}>{r} Stars</option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    value={revTitle}
+                    onChange={(e) => setRevTitle(e.target.value)}
+                    placeholder="Short headline *"
+                    className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300"
+                  />
+                </div>
+                <textarea
+                  rows="2"
+                  required
+                  value={revDescription}
+                  onChange={(e) => setRevDescription(e.target.value)}
+                  placeholder="Share your honest experience with rooms, food & security..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                />
+                <button
+                  type="submit"
+                  disabled={submittingReview}
+                  className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold"
+                >
+                  {submittingReview ? 'Submitting...' : 'Submit Review'}
+                </button>
+              </form>
+            )}
           </div>
 
           {/* Verified Host Card */}

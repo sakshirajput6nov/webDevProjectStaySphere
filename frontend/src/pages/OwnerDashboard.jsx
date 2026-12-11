@@ -14,22 +14,35 @@ import {
   TrendingUp,
   DollarSign,
   Trash2,
-  ExternalLink
+  ExternalLink,
+  Edit3
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { MOCK_PROPERTIES, CITIES } from '../data/mockProperties';
+import { MOCK_PROPERTIES, CITIES, AMENITIES_LIST } from '../data/mockProperties';
+import { BarChartCard } from '../components/DashboardCharts';
 import api from '../services/api';
+
+const PANORAMA_PRESETS = [
+  { label: 'Deluxe Bedroom 360°', value: '/panoramas/deluxe-bedroom.jpg' },
+  { label: 'Master Bedroom 360°', value: '/panoramas/master-bedroom.jpg' },
+  { label: 'Campus Residence 360°', value: '/panoramas/campus-residence.jpg' },
+  { label: 'Modern Studio 360°', value: '/panoramas/modern-studio.jpg' },
+  { label: 'Living Lounge 360°', value: '/panoramas/living-lounge.jpg' },
+  { label: 'None (Photo Gallery Only)', value: '' },
+];
 
 export default function OwnerDashboard() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('listings');
   const [properties, setProperties] = useState([]);
   const [bookings, setBookings] = useState([]);
+  const [visits, setVisits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingProperty, setEditingProperty] = useState(null);
 
-  // New property form state
+  // New/Edit property form state
   const [newTitle, setNewTitle] = useState('');
   const [newCity, setNewCity] = useState('Bangalore');
   const [newStreet, setNewStreet] = useState('');
@@ -37,7 +50,9 @@ export default function OwnerDashboard() {
   const [newStartingPrice, setNewStartingPrice] = useState(8500);
   const [newPropertyType, setNewPropertyType] = useState('PG');
   const [newGender, setNewGender] = useState('Unisex');
-  const [newPanoramaUrl, setNewPanoramaUrl] = useState('https://pannellum.org/images/alma.jpg');
+  const [newPanoramaUrl, setNewPanoramaUrl] = useState('/panoramas/deluxe-bedroom.jpg');
+  const [newCustomImageUrl, setNewCustomImageUrl] = useState('');
+  const [newAmenities, setNewAmenities] = useState(['High-Speed WiFi', 'Air Conditioning', 'Power Backup', 'Daily Housekeeping']);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fetchOwnerData = async () => {
@@ -46,16 +61,8 @@ export default function OwnerDashboard() {
       // 1. Fetch properties owned by current owner
       try {
         const res = await api.get('/properties/my-properties');
-        if (res.data && res.data.length > 0) {
+        if (res.data && Array.isArray(res.data)) {
           setProperties(res.data);
-        } else {
-          // If no properties tied to user ID yet, fetch general or fallback to mock
-          const allRes = await api.get('/properties');
-          if (allRes.data && allRes.data.length > 0) {
-            setProperties(allRes.data);
-          } else {
-            setProperties(MOCK_PROPERTIES);
-          }
         }
       } catch {
         setProperties(MOCK_PROPERTIES);
@@ -68,8 +75,17 @@ export default function OwnerDashboard() {
           setBookings(bRes.data);
         }
       } catch {
-        const localBookings = JSON.parse(localStorage.getItem('staysphere_bookings') || '[]');
-        setBookings(localBookings);
+        setBookings([]);
+      }
+
+      // 3. Fetch visit requests for this owner's properties
+      try {
+        const vRes = await api.get('/visits');
+        if (vRes.data && Array.isArray(vRes.data)) {
+          setVisits(vRes.data);
+        }
+      } catch {
+        setVisits([]);
       }
     } finally {
       setLoading(false);
@@ -80,20 +96,54 @@ export default function OwnerDashboard() {
     fetchOwnerData();
   }, [user]);
 
-  // Compute metrics
+  // Compute comprehensive owner metrics & performance data
   const totalProperties = properties.length;
+  let totalRooms = 0;
+  let occupiedRooms = 0;
   let totalBeds = 0;
   let occupiedBeds = 0;
+  let estimatedEarnings = 0;
 
-  properties.forEach((p) => {
+  const performanceData = properties.slice(0, 6).map((p) => {
+    let pBeds = 0;
+    let pOccupied = 0;
+    let pRev = 0;
     p.rooms?.forEach((r) => {
+      totalRooms += 1;
+      const roomBeds = r.beds?.length || 0;
+      const roomOcc = r.beds?.filter((b) => b.isOccupied).length || 0;
+      if (roomOcc > 0) occupiedRooms += 1;
+      totalBeds += roomBeds;
+      occupiedBeds += roomOcc;
+      pBeds += roomBeds;
+      pOccupied += roomOcc;
+      pRev += roomOcc * (r.rentPerBed || p.pricing?.startingPrice || 8500);
+    });
+    estimatedEarnings += pRev;
+    const rate = pBeds > 0 ? Math.round((pOccupied / pBeds) * 100) : 0;
+    return {
+      label: p.title,
+      value: rate,
+      displayValue: `${rate}% (${pOccupied}/${pBeds} beds)`,
+    };
+  });
+
+  // Include remaining properties beyond 6 in totals
+  properties.slice(6).forEach((p) => {
+    p.rooms?.forEach((r) => {
+      totalRooms += 1;
+      const roomOcc = r.beds?.filter((b) => b.isOccupied).length || 0;
+      if (roomOcc > 0) occupiedRooms += 1;
       totalBeds += r.beds?.length || 0;
-      occupiedBeds += r.beds?.filter((b) => b.isOccupied).length || 0;
+      occupiedBeds += roomOcc;
+      estimatedEarnings += roomOcc * (r.rentPerBed || p.pricing?.startingPrice || 8500);
     });
   });
 
   const vacantBeds = totalBeds - occupiedBeds;
-  const occupancyRate = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 75;
+  const occupancyRate = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
+  const pendingBookingsCount = bookings.filter((b) => b.status === 'Pending').length;
+  const confirmedBookingsCount = bookings.filter((b) => b.status === 'Confirmed').length;
 
   // Toggle bed occupancy with backend sync
   const handleToggleBed = async (propertyId, roomId, bedId, currentStatus) => {
@@ -124,12 +174,74 @@ export default function OwnerDashboard() {
     setProperties(updated);
 
     try {
-      await api.patch(`/properties/${propertyId}/rooms/${roomId}/beds/${bedId}/occupancy`, {
+      await api.patch(`/properties/${propertyId}/rooms/${roomId}/beds/${bedId}`, {
         isOccupied: !currentStatus,
       });
     } catch (err) {
       console.warn('Backend occupancy update note:', err.message);
     }
+  };
+
+  // Accept or Reject booking request
+  const handleBookingStatus = async (bookingId, status) => {
+    try {
+      const res = await api.patch(`/bookings/${bookingId}/status`, { status });
+      if (res.data?.booking) {
+        setBookings((prev) => prev.map((b) => (b._id === bookingId ? res.data.booking : b)));
+        fetchOwnerData();
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not update booking status.');
+    }
+  };
+
+  // Update visit request status
+  const handleVisitStatus = async (visitId, status) => {
+    try {
+      const res = await api.patch(`/visits/${visitId}/status`, { status });
+      if (res.data?.visit) {
+        setVisits((prev) => prev.map((v) => (v._id === visitId ? res.data.visit : v)));
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not update visit status.');
+    }
+  };
+
+  // Populate form for editing an existing property
+  const openEditProperty = (prop) => {
+    setEditingProperty(prop);
+    setNewTitle(prop.title || '');
+    setNewCity(prop.address?.city || 'Bangalore');
+    setNewStreet(prop.address?.street || '');
+    setNewLandmark(prop.address?.landmark || '');
+    setNewStartingPrice(prop.pricing?.startingPrice || 8500);
+    setNewPropertyType(prop.propertyType || 'PG');
+    setNewGender(prop.genderPreference || 'Unisex');
+    setNewPanoramaUrl(prop.virtualTour?.panoramaUrl || '');
+    setNewCustomImageUrl(prop.images?.[0] || '');
+    setNewAmenities(prop.amenities?.length ? prop.amenities : ['High-Speed WiFi']);
+    setShowAddForm(true);
+  };
+
+  const toggleNewAmenity = (am) => {
+    setNewAmenities((prev) =>
+      prev.includes(am) ? prev.filter((item) => item !== am) : [...prev, am]
+    );
+  };
+
+  const resetPropertyForm = () => {
+    setEditingProperty(null);
+    setNewTitle('');
+    setNewCity('Bangalore');
+    setNewStreet('');
+    setNewLandmark('');
+    setNewStartingPrice(8500);
+    setNewPropertyType('PG');
+    setNewGender('Unisex');
+    setNewPanoramaUrl('/panoramas/deluxe-bedroom.jpg');
+    setNewCustomImageUrl('');
+    setNewAmenities(['High-Speed WiFi', 'Air Conditioning', 'Power Backup', 'Daily Housekeeping']);
+    setShowAddForm(false);
   };
 
   // Delete property with ownership confirmation
@@ -147,19 +259,30 @@ export default function OwnerDashboard() {
     e.preventDefault();
     setIsSubmitting(true);
 
-    const generatedId = `prop-owner-${Date.now()}`;
-    const newProp = {
-      id: generatedId,
+    const coverImages = newCustomImageUrl.trim()
+      ? [
+          newCustomImageUrl.trim(),
+          '/images/accommodation/bedroom.jpg',
+          '/images/accommodation/living-room.jpg',
+        ]
+      : [
+          '/images/accommodation/bedroom.jpg',
+          '/images/accommodation/living-room.jpg',
+          '/images/accommodation/bathroom.jpg',
+        ];
+
+    const payload = {
       title: newTitle,
-      tagline: `Premium ${newPropertyType} in ${newCity}`,
+      tagline: `Verified ${newPropertyType} in ${newCity}`,
       description: `Spacious, fully furnished ${newPropertyType} managed by ${user?.name || 'Verified Host'}. Includes fiber internet, daily cleaning, and biometric security.`,
       propertyType: newPropertyType,
       genderPreference: newGender,
+      amenities: newAmenities.length > 0 ? newAmenities : ['High-Speed WiFi'],
       address: {
         street: newStreet,
         city: newCity,
-        state: 'Karnataka',
-        pincode: '560001',
+        state: 'India',
+        pincode: '201009',
         landmark: newLandmark || 'Central Location',
       },
       pricing: {
@@ -169,22 +292,7 @@ export default function OwnerDashboard() {
         electricityRule: 'Prepaid meter',
         noticePeriodDays: 30,
       },
-      images: [
-        'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1200&q=80',
-      ],
-      gallery: [
-        {
-          url: 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=1200&q=80',
-          category: 'bedroom',
-          caption: 'Spacious furnished bedroom',
-        },
-        {
-          url: 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1200&q=80',
-          category: 'living',
-          caption: 'Resident common area',
-        },
-      ],
+      images: coverImages,
       virtualTour: newPanoramaUrl
         ? {
             type: 'equirectangular',
@@ -192,56 +300,59 @@ export default function OwnerDashboard() {
             scenes: [
               {
                 id: 'bedroom',
-                title: 'Master Bedroom',
+                title: 'Master Room View',
                 panoramaUrl: newPanoramaUrl,
                 hotSpots: [],
               },
             ],
           }
         : null,
-      amenities: ['High-Speed WiFi', 'Air Conditioning', 'Power Backup', 'Daily Housekeeping', 'RO Drinking Water'],
-      foodIncluded: true,
-      foodPlans: [
-        { id: 'two_meals', name: '2 Meals', price: 2500, description: 'Breakfast & Dinner' },
-      ],
-      rating: 5.0,
-      reviewCount: 1,
-      owner: {
-        userId: user?._id,
-        name: user?.name || 'Vikram Malhotra',
-        phone: user?.phone || '+91 91234 56789',
-        email: user?.email || 'owner@staysphere.com',
-        verified: true,
-      },
-      rooms: [
-        {
-          roomId: `room-101-${Date.now()}`,
-          roomNumber: '101',
-          sharingType: 'Double',
-          floor: 1,
-          rentPerBed: Number(newStartingPrice),
-          hasBalcony: true,
-          hasAttachedBathroom: true,
-          beds: [
-            { bedId: `bed-101-A-${Date.now()}`, bedNumber: 'Bed A', isOccupied: false, tenant: null },
-            { bedId: `bed-101-B-${Date.now()}`, bedNumber: 'Bed B', isOccupied: false, tenant: null },
-          ],
-        },
-      ],
     };
 
     try {
-      const res = await api.post('/properties', newProp);
-      const created = res.data?.property || newProp;
-      setProperties([created, ...properties]);
+      if (editingProperty) {
+        const res = await api.put(`/properties/${editingProperty._id || editingProperty.id}`, payload);
+        if (res.data?.property) {
+          setProperties((prev) =>
+            prev.map((p) => (p._id === res.data.property._id ? res.data.property : p))
+          );
+        }
+      } else {
+        const newProp = {
+          ...payload,
+          id: `prop-owner-${Date.now()}`,
+          gallery: [
+            { url: coverImages[0], category: 'bedroom', caption: 'Primary Room' },
+            { url: coverImages[1], category: 'living', caption: 'Common Space' },
+          ],
+          amenities: ['High-Speed WiFi', 'Air Conditioning', 'Power Backup', 'Daily Housekeeping'],
+          foodIncluded: true,
+          rooms: [
+            {
+              roomId: `room-101-${Date.now()}`,
+              roomNumber: '101',
+              sharingType: 'Double',
+              floor: 1,
+              rentPerBed: Number(newStartingPrice),
+              hasBalcony: true,
+              hasAttachedBathroom: true,
+              beds: [
+                { bedId: `bed-101-A-${Date.now()}`, bedNumber: 'Bed A', isOccupied: false, tenant: null },
+                { bedId: `bed-101-B-${Date.now()}`, bedNumber: 'Bed B', isOccupied: false, tenant: null },
+              ],
+            },
+          ],
+        };
+        const res = await api.post('/properties', newProp);
+        const created = res.data?.property || newProp;
+        setProperties([created, ...properties]);
+      }
+      resetPropertyForm();
     } catch (err) {
-      // Local fallback
-      setProperties([{ ...newProp, _id: generatedId }, ...properties]);
+      alert(err.response?.data?.message || 'Error saving property.');
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setIsSubmitting(false);
-    setShowAddForm(false);
-    alert('New listing created successfully with verified 360° tour support!');
   };
 
   return (
@@ -270,47 +381,68 @@ export default function OwnerDashboard() {
       </div>
 
       {/* Metrics Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-bold uppercase">Total Listings</span>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+          <div className="flex items-center justify-between text-slate-400 mb-1.5">
+            <span className="text-[11px] font-bold uppercase">Listed Properties</span>
             <Building2 className="w-4 h-4 text-brand-600" />
           </div>
           <span className="text-2xl font-extrabold text-slate-900">{totalProperties}</span>
-          <span className="text-xs text-emerald-600 font-semibold block mt-1">All active</span>
+          <span className="text-[11px] text-emerald-600 font-semibold block mt-1">
+            {occupiedRooms} of {totalRooms} rooms occupied
+          </span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-bold uppercase">Occupancy Rate</span>
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+          <div className="flex items-center justify-between text-slate-400 mb-1.5">
+            <span className="text-[11px] font-bold uppercase">Occupancy Rate</span>
             <TrendingUp className="w-4 h-4 text-emerald-600" />
           </div>
           <span className="text-2xl font-extrabold text-slate-900">{occupancyRate}%</span>
-          <span className="text-xs text-slate-500 block mt-1">
-            {occupiedBeds} of {totalBeds} beds filled
+          <span className="text-[11px] text-slate-500 block mt-1">
+            {occupiedBeds} / {totalBeds} beds filled
           </span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-bold uppercase">Vacant Beds</span>
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+          <div className="flex items-center justify-between text-slate-400 mb-1.5">
+            <span className="text-[11px] font-bold uppercase">Available Beds</span>
             <Bed className="w-4 h-4 text-amber-500" />
           </div>
           <span className="text-2xl font-extrabold text-brand-600">{vacantBeds}</span>
-          <span className="text-xs text-slate-500 block mt-1">Available to book</span>
+          <span className="text-[11px] text-slate-500 block mt-1">Ready for instant check-in</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-bold uppercase">Estimated Monthly Rev</span>
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+          <div className="flex items-center justify-between text-slate-400 mb-1.5">
+            <span className="text-[11px] font-bold uppercase">Booking Requests</span>
+            <Calendar className="w-4 h-4 text-indigo-600" />
+          </div>
+          <span className="text-2xl font-extrabold text-slate-900">{pendingBookingsCount} Pending</span>
+          <span className="text-[11px] text-emerald-600 font-semibold block mt-1">
+            {confirmedBookingsCount} confirmed leases
+          </span>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm col-span-2 sm:col-span-1">
+          <div className="flex items-center justify-between text-slate-400 mb-1.5">
+            <span className="text-[11px] font-bold uppercase">Monthly Earnings (Demo)</span>
             <DollarSign className="w-4 h-4 text-emerald-600" />
           </div>
           <span className="text-2xl font-extrabold text-emerald-600">
-            ₹{(occupiedBeds * 9000).toLocaleString('en-IN')}
+            ₹{estimatedEarnings.toLocaleString('en-IN')}
           </span>
-          <span className="text-xs text-slate-500 block mt-1">Direct bank payout</span>
+          <span className="text-[11px] text-slate-500 block mt-1">From occupied beds</span>
         </div>
       </div>
+
+      {/* Property Performance Chart */}
+      <BarChartCard
+        title="Property Performance & Occupancy Rate"
+        subtitle="Real-time bed occupancy across your top listed accommodations"
+        data={performanceData}
+        colorClass="bg-brand-600"
+      />
 
       {/* Navigation Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
@@ -336,6 +468,18 @@ export default function OwnerDashboard() {
         >
           <Bed className="w-4 h-4" />
           <span>Tenant Reservations ({bookings.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('visits')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            activeTab === 'visits'
+              ? 'bg-brand-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <Calendar className="w-4 h-4" />
+          <span>Visit Requests ({visits.length})</span>
         </button>
       </div>
 
@@ -388,6 +532,13 @@ export default function OwnerDashboard() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 border-l border-slate-200 pl-4">
+                      <button
+                        onClick={() => openEditProperty(prop)}
+                        className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-brand-600"
+                        title="Edit Property Details"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
                       <Link
                         to={`/properties/${prop._id || prop.id}`}
                         className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600"
@@ -501,11 +652,31 @@ export default function OwnerDashboard() {
                   </p>
                 </div>
 
-                <div className="text-right">
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Total Paid</span>
-                  <span className="text-base font-extrabold text-emerald-600">
-                    ₹{b.totalPaid?.toLocaleString('en-IN')}
-                  </span>
+                <div className="flex flex-col sm:items-end gap-2">
+                  <div className="sm:text-right">
+                    <span className="text-slate-400 block text-[10px] uppercase font-bold">Total Paid</span>
+                    <span className="text-base font-extrabold text-emerald-600">
+                      ₹{b.totalPaid?.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  {b.status === 'Pending' && b._id && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleBookingStatus(b._id, 'Confirmed')}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Accept
+                      </button>
+                      <button
+                        onClick={() => handleBookingStatus(b._id, 'Rejected')}
+                        className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 font-bold flex items-center gap-1"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        Reject
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))
@@ -513,17 +684,70 @@ export default function OwnerDashboard() {
         </div>
       )}
 
-      {/* Add New Property Modal Form */}
+      {/* Tab 3: Visit Requests */}
+      {activeTab === 'visits' && (
+        <div className="space-y-4">
+          {visits.length === 0 ? (
+            <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
+              <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+              <h3 className="text-base font-bold text-slate-800 mb-1">No Visit Requests Yet</h3>
+              <p className="text-xs text-slate-500">
+                Scheduled student walkthrough requests for your properties will show up here.
+              </p>
+            </div>
+          ) : (
+            visits.map((v) => (
+              <div
+                key={v._id}
+                className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
+              >
+                <div>
+                  <span className="font-bold px-2 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200">
+                    {v.status}
+                  </span>
+                  <h4 className="font-bold text-sm text-slate-900 mt-1">{v.propertyTitle}</h4>
+                  <p className="text-slate-600">
+                    Visitor: <strong>{v.visitorName}</strong> ({v.visitorPhone})
+                  </p>
+                  <p className="text-slate-500 mt-0.5">
+                    Slot: {v.visitDate} • {v.timeSlot}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {v.status === 'Confirmed' && (
+                    <button
+                      onClick={() => handleVisitStatus(v._id, 'Completed')}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                    >
+                      Mark Completed
+                    </button>
+                  )}
+                  {v.status !== 'Cancelled' && (
+                    <button
+                      onClick={() => handleVisitStatus(v._id, 'Cancelled')}
+                      className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-bold"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Add / Edit Property Modal Form */}
       {showAddForm && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 my-8">
             <div className="flex justify-between items-center pb-3 border-b border-slate-100 mb-4">
               <h3 className="font-bold text-base text-slate-900 flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-brand-600" />
-                List New Student PG / Flat
+                {editingProperty ? 'Edit Property Listing' : 'List New Student PG / Flat / Hostel'}
               </h3>
               <button
-                onClick={() => setShowAddForm(false)}
+                onClick={resetPropertyForm}
                 className="text-slate-400 hover:text-slate-600 text-xs font-bold"
               >
                 Cancel
@@ -578,6 +802,7 @@ export default function OwnerDashboard() {
                   >
                     <option value="PG">PG (Paying Guest)</option>
                     <option value="Flat">Shared Flat</option>
+                    <option value="Hostel">Student Hostel</option>
                   </select>
                 </div>
                 <div>
@@ -607,23 +832,52 @@ export default function OwnerDashboard() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">360° Virtual Tour Panorama URL (Optional)</label>
+                <label className="block font-semibold text-slate-700 mb-1">Cover Photo URL (Optional)</label>
                 <input
                   type="url"
+                  value={newCustomImageUrl}
+                  onChange={(e) => setNewCustomImageUrl(e.target.value)}
+                  placeholder="https://images.unsplash.com/..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">360° Virtual Tour Panorama</label>
+                <select
                   value={newPanoramaUrl}
                   onChange={(e) => setNewPanoramaUrl(e.target.value)}
-                  placeholder="https://... (Leave empty if no 360 panorama)"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 font-mono text-[11px]"
-                />
-                <span className="text-[10px] text-slate-400 mt-0.5 block">
-                  Leave blank to publish with standard photo gallery only.
-                </span>
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-xs"
+                >
+                  {PANORAMA_PRESETS.map((preset) => (
+                    <option key={preset.label} value={preset.value}>
+                      {preset.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1.5">Property Facilities & Amenities</label>
+                <div className="grid grid-cols-2 gap-1.5 max-h-28 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
+                  {AMENITIES_LIST.map((am) => (
+                    <label key={am} className="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newAmenities.includes(am)}
+                        onChange={() => toggleNewAmenity(am)}
+                        className="rounded text-brand-600"
+                      />
+                      <span>{am}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowAddForm(false)}
+                  onClick={resetPropertyForm}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold"
                 >
                   Cancel
@@ -633,7 +887,7 @@ export default function OwnerDashboard() {
                   disabled={isSubmitting}
                   className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-md"
                 >
-                  {isSubmitting ? 'Publishing...' : 'Publish Listing'}
+                  {isSubmitting ? 'Saving...' : editingProperty ? 'Save Changes' : 'Publish Listing'}
                 </button>
               </div>
             </form>

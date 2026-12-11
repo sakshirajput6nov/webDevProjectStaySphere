@@ -65,10 +65,11 @@ const bookingSchema = new mongoose.Schema(
     },
     emergencyContact: String,
     collegeOrCompany: String,
+    ownerNote: String,
     status: {
       type: String,
-      enum: ['Confirmed', 'Pending', 'Cancelled'],
-      default: 'Confirmed',
+      enum: ['Pending', 'Confirmed', 'Rejected', 'Cancelled'],
+      default: 'Pending',
     },
     bookingReference: {
       type: String,

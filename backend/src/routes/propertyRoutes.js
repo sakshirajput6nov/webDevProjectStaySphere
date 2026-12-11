@@ -5,6 +5,7 @@ import {
   getMyProperties,
   createProperty,
   updateProperty,
+  verifyProperty,
   updateBedOccupancy,
   deleteProperty,
 } from '../controllers/propertyController.js';
@@ -20,6 +21,7 @@ router.get('/:id', getPropertyById);
 // Owner / Admin protected routes with ownership checks
 router.post('/', protect, authorize('owner', 'admin'), createProperty);
 router.put('/:id', protect, authorize('owner', 'admin'), updateProperty);
+router.patch('/:id/verify', protect, authorize('admin'), verifyProperty);
 router.patch('/:id/rooms/:roomId/beds/:bedId', protect, authorize('owner', 'admin'), updateBedOccupancy);
 router.delete('/:id', protect, authorize('owner', 'admin'), deleteProperty);
 

@@ -16,7 +16,7 @@ export default function Footer() {
               <span className="text-xl font-extrabold text-white tracking-tight">StaySphere</span>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Empowering students and young professionals across India to discover verified PGs, shared flats, and co-living spaces with immersive 360° virtual tours and individual bed reservations.
+              Find Your Space. Simplify Your Life. StaySphere unifies verified PGs, hostels & flats with 360° tours, tiffin plans, daily dairy, pre-cut produce, and student furniture.
             </p>
             <div className="flex items-center gap-2 text-xs text-emerald-400 bg-emerald-950/40 p-2.5 rounded-xl border border-emerald-800/40">
               <ShieldCheck className="w-4 h-4 flex-shrink-0" />
@@ -61,27 +61,32 @@ export default function Footer() {
             <ul className="space-y-2 text-xs text-slate-400">
               <li>
                 <Link to="/properties" className="hover:text-brand-400 transition-colors">
-                  All Properties & Flatmates
+                  PGs, Flats & Hostels
                 </Link>
               </li>
               <li>
-                <Link to="/properties?hasTour=true" className="hover:text-brand-400 transition-colors">
-                  360° Virtual Tour Experience
+                <Link to="/tiffin" className="hover:text-brand-400 transition-colors">
+                  Tiffin & Meal Subscriptions
                 </Link>
               </li>
               <li>
-                <Link to="/login" className="hover:text-brand-400 transition-colors">
-                  Student Sign In
+                <Link to="/essentials" className="hover:text-brand-400 transition-colors">
+                  Daily Dairy, Fruits & Veggies
                 </Link>
               </li>
               <li>
-                <Link to="/owner/dashboard" className="hover:text-brand-400 transition-colors">
-                  Property Owner Portal
+                <Link to="/pre-cut" className="hover:text-brand-400 transition-colors">
+                  Pre-Cut Ready Produce
                 </Link>
               </li>
               <li>
-                <Link to="/admin/dashboard" className="hover:text-brand-400 transition-colors">
-                  System Admin Console
+                <Link to="/furniture" className="hover:text-brand-400 transition-colors">
+                  Furniture Marketplace (Buy / Sell)
+                </Link>
+              </li>
+              <li>
+                <Link to="/vendor/dashboard" className="hover:text-brand-400 transition-colors">
+                  Vendor & Service Portal
                 </Link>
               </li>
             </ul>
