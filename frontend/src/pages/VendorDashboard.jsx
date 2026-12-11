@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Store, Package, ShoppingBag, Repeat, Plus, Trash2, X, CheckCircle2 } from 'lucide-react';
+import { Store, Package, ShoppingBag, Repeat, Plus, Trash2, X, CheckCircle2, KeyRound } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import ChangePasswordModal from '../components/ChangePasswordModal';
 
 export default function VendorDashboard() {
   const { user } = useAuth();
@@ -10,6 +11,7 @@ export default function VendorDashboard() {
   const [orders, setOrders] = useState([]);
   const [subscriptions, setSubscriptions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [name, setName] = useState('');
@@ -120,13 +122,23 @@ export default function VendorDashboard() {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowAddProduct(true)}
-          className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Product / Service</span>
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setIsChangePasswordOpen(true)}
+            className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 flex items-center gap-2"
+          >
+            <KeyRound className="w-4 h-4" />
+            <span>Change Password</span>
+          </button>
+          <button
+            onClick={() => setShowAddProduct(true)}
+            className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Product / Service</span>
+          </button>
+        </div>
       </div>
 
       {/* Metrics */}
@@ -383,6 +395,11 @@ export default function VendorDashboard() {
           </div>
         </div>
       )}
+
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </div>
   );
 }

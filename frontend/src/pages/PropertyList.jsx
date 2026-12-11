@@ -237,10 +237,10 @@ export default function PropertyList() {
         <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
           <button
             onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
-            className="md:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-slate-50"
+            className="lg:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 bg-slate-50"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-brand-600" />
-            <span>Filters</span>
+            <span>{mobileFilterOpen ? 'Hide Filters' : 'Filters'}</span>
           </button>
 
           {/* Sort By Dropdown */}
@@ -270,13 +270,13 @@ export default function PropertyList() {
         </div>
       </div>
 
-      {/* Main Layout: Filters Sidebar + Property Cards Grid */}
+      {/* Main Layout: Filters Sidebar + Property Cards Grid — natural continuous page scrolling */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
-        {/* Filters Sidebar */}
+        {/* Filters Sidebar: scrolls naturally with the page (no sticky/nested scroll trap) */}
         <aside
           className={`${
             mobileFilterOpen ? 'block' : 'hidden'
-          } lg:block bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm space-y-6 sticky top-24`}
+          } lg:block bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm space-y-6`}
         >
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">

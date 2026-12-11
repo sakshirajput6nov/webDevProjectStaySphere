@@ -11,16 +11,20 @@ import {
   LogOut,
   Building2,
   Plus,
-  History
+  History,
+  KeyRound
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { FALLBACK_PROPERTY_IMAGE } from '../data/facilityAssets';
+import ChangePasswordModal from '../components/ChangePasswordModal';
 
 export default function SecurityDashboard() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('visitors');
   const [loading, setLoading] = useState(true);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [stats, setStats] = useState({
     totalVisitorsToday: 0,
     expectedVisitors: 0,
@@ -136,9 +140,19 @@ export default function SecurityDashboard() {
           </p>
         </div>
 
-        <div className="bg-white/10 border border-white/15 px-4 py-2 rounded-2xl text-xs">
-          <span className="text-slate-300 block">Assigned Properties</span>
-          <span className="text-lg font-extrabold text-white">{assignedProperties.length} Active Gates</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setIsChangePasswordOpen(true)}
+            className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 flex items-center gap-1.5"
+          >
+            <KeyRound className="w-4 h-4" />
+            <span>Change Password</span>
+          </button>
+          <div className="bg-white/10 border border-white/15 px-4 py-2 rounded-2xl text-xs">
+            <span className="text-slate-300 block">Assigned Properties</span>
+            <span className="text-lg font-extrabold text-white">{assignedProperties.length} Active Gates</span>
+          </div>
         </div>
       </div>
 
@@ -327,7 +341,11 @@ export default function SecurityDashboard() {
       {activeTab === 'properties' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {assignedProperties.map((prop) => (
-            <div key={prop._id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <Link
+              key={prop._id}
+              to={`/properties/${prop._id || prop.id}`}
+              className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer block"
+            >
               <img
                 src={prop.images?.[0] || FALLBACK_PROPERTY_IMAGE}
                 alt={prop.title}
@@ -348,7 +366,7 @@ export default function SecurityDashboard() {
                   <strong>Host Contact:</strong> {prop.owner?.phone || '+91 91234 56789'}
                 </p>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}
@@ -475,6 +493,11 @@ export default function SecurityDashboard() {
           ))}
         </div>
       )}
+
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </div>
   );
 }

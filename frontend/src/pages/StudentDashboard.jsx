@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Bed,
   Calendar,
@@ -24,17 +24,20 @@ import {
   ShoppingCart,
   Search,
   MessageSquareWarning,
-  Sparkles
+  Sparkles,
+  KeyRound
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { MOCK_PROPERTIES } from '../data/mockProperties';
 import { FALLBACK_AVATAR_IMAGE, getPropertyFallbackImage } from '../data/facilityAssets';
+import ChangePasswordModal from '../components/ChangePasswordModal';
 import api from '../services/api';
 
 export default function StudentDashboard() {
   const { user } = useAuth();
   const { itemCount } = useCart();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('bookings');
   const [bookings, setBookings] = useState([]);
   const [visits, setVisits] = useState([]);
@@ -54,6 +57,7 @@ export default function StudentDashboard() {
   const [compSubject, setCompSubject] = useState('');
   const [compDescription, setCompDescription] = useState('');
   const [submittingComp, setSubmittingComp] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
   // Editable Profile fields
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -294,6 +298,14 @@ export default function StudentDashboard() {
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setIsChangePasswordOpen(true)}
+              className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20 flex items-center gap-1.5"
+            >
+              <KeyRound className="w-4 h-4" />
+              <span>Change Password</span>
+            </button>
             <Link
               to="/cart"
               className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20 flex items-center gap-1.5"
@@ -461,10 +473,21 @@ export default function StudentDashboard() {
               </Link>
             </div>
           ) : (
-            bookings.map((booking) => (
+            bookings.map((booking) => {
+              const targetPropId = booking.propertyId || booking.property?._id || booking.property?.id;
+              return (
               <div
                 key={booking._id || booking.id || booking.bookingReference}
-                className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm hover:border-slate-300 transition-all space-y-4"
+                role="button"
+                tabIndex={0}
+                onClick={() => targetPropId && navigate(`/properties/${targetPropId}`)}
+                onKeyDown={(e) => {
+                  if ((e.key === 'Enter' || e.key === ' ') && targetPropId) {
+                    e.preventDefault();
+                    navigate(`/properties/${targetPropId}`);
+                  }
+                }}
+                className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm hover:border-brand-300 hover:shadow-lg transition-all space-y-4 cursor-pointer"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                   <div>
@@ -529,30 +552,36 @@ export default function StudentDashboard() {
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => window.print()}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.print();
+                      }}
                       className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Download Receipt</span>
                     </button>
-                    <Link
-                      to={`/properties/${booking.propertyId || booking.property?._id || booking.property?.id}`}
-                      className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5"
-                    >
+                    <span className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>View Stay Details</span>
-                    </Link>
+                    </span>
                   </div>
 
                   <button
-                    onClick={() => cancelBooking(booking._id || booking.id)}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      cancelBooking(booking._id || booking.id);
+                    }}
                     className="text-xs text-red-600 hover:text-red-700 font-semibold"
                   >
                     Cancel Reservation
                   </button>
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
       )}
@@ -645,12 +674,25 @@ export default function StudentDashboard() {
               {savedProperties.map((prop) => (
                 <div
                   key={prop._id || prop.id}
-                  className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => navigate(`/properties/${prop._id || prop.id}`)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      navigate(`/properties/${prop._id || prop.id}`);
+                    }
+                  }}
+                  aria-label={`Open saved property ${prop.title}`}
+                  className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-0.5 hover:border-brand-300 transition-all flex flex-col justify-between cursor-pointer group"
                 >
                   <div className="relative h-44 bg-slate-900">
                     <img
-                      src={prop.images?.[0] || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?auto=format&fit=crop&w=600&q=80'}
+                      src={prop.images?.[0] || getPropertyFallbackImage(prop)}
                       alt={prop.title}
+                      onError={(e) => {
+                        e.currentTarget.src = getPropertyFallbackImage(prop);
+                      }}
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute top-3 left-3 flex gap-2">
@@ -668,7 +710,11 @@ export default function StudentDashboard() {
                       </span>
                     )}
                     <button
-                      onClick={() => removeSavedProperty(prop._id || prop.id)}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeSavedProperty(prop._id || prop.id);
+                      }}
                       className="absolute top-3 right-3 p-1.5 rounded-full bg-white/90 text-red-500 hover:bg-white transition-colors"
                       title="Remove from saved"
                     >
@@ -678,7 +724,7 @@ export default function StudentDashboard() {
 
                   <div className="p-4 flex-1 flex flex-col justify-between">
                     <div>
-                      <h4 className="font-bold text-sm text-slate-900 line-clamp-1">{prop.title}</h4>
+                      <h4 className="font-bold text-sm text-slate-900 line-clamp-1 group-hover:text-brand-600 transition-colors">{prop.title}</h4>
                       <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
                         <MapPin className="w-3.5 h-3.5 text-slate-400" />
                         <span>{prop.address?.city}, {prop.address?.landmark || prop.address?.street}</span>
@@ -692,12 +738,9 @@ export default function StudentDashboard() {
                           ₹{prop.pricing?.startingPrice?.toLocaleString('en-IN')}/mo
                         </span>
                       </div>
-                      <Link
-                        to={`/properties/${prop._id || prop.id}`}
-                        className="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl transition-colors"
-                      >
+                      <span className="px-3 py-1.5 bg-brand-600 group-hover:bg-brand-700 text-white text-xs font-bold rounded-xl transition-colors">
                         View Stay
-                      </Link>
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -835,7 +878,19 @@ export default function StudentDashboard() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {myFurniture.map((f) => (
-                <div key={f._id} className="bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between gap-3">
+                <div
+                  key={f._id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => navigate(`/furniture/${f._id}`)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      navigate(`/furniture/${f._id}`);
+                    }
+                  }}
+                  className="bg-white rounded-2xl p-4 border border-slate-200 hover:border-brand-300 hover:shadow-md transition-all flex items-center justify-between gap-3 cursor-pointer"
+                >
                   <div>
                     <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">
                       {f.status}
@@ -848,14 +903,22 @@ export default function StudentDashboard() {
                   <div className="flex gap-2">
                     {f.status !== 'Sold' && (
                       <button
-                        onClick={() => handleMarkFurnitureSold(f._id)}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleMarkFurnitureSold(f._id);
+                        }}
                         className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold"
                       >
                         Mark Sold
                       </button>
                     )}
                     <button
-                      onClick={() => handleDeleteFurniture(f._id)}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteFurniture(f._id);
+                      }}
                       className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 font-bold"
                     >
                       Delete
@@ -976,16 +1039,26 @@ export default function StudentDashboard() {
               </div>
             </div>
 
-            <button
-              onClick={() => {
-                setIsEditingProfile(!isEditingProfile);
-                setProfileStatus('');
-              }}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5"
-            >
-              <Edit2 className="w-3.5 h-3.5" />
-              <span>{isEditingProfile ? 'Cancel Edit' : 'Edit Profile'}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsChangePasswordOpen(true)}
+                className="px-3 py-1.5 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-xs font-bold text-brand-700 flex items-center gap-1.5"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>Change Password</span>
+              </button>
+              <button
+                onClick={() => {
+                  setIsEditingProfile(!isEditingProfile);
+                  setProfileStatus('');
+                }}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5"
+              >
+                <Edit2 className="w-3.5 h-3.5" />
+                <span>{isEditingProfile ? 'Cancel Edit' : 'Edit Profile'}</span>
+              </button>
+            </div>
           </div>
 
           {profileStatus && (
@@ -1111,6 +1184,11 @@ export default function StudentDashboard() {
           </div>
         </div>
       )}
+
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </div>
   );
 }

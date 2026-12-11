@@ -372,33 +372,34 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
             {[
-              { label: 'Swimming Pool', image: '/images/facilities/swimming-pool.jpg' },
-              { label: 'Fitness Gym', image: '/images/facilities/gym.jpg' },
-              { label: 'Laundry Room', image: '/images/facilities/laundry-room.jpg' },
-              { label: 'Dedicated Parking', image: '/images/facilities/parking.jpg' },
-              { label: 'Garden Courtyard', image: '/images/facilities/garden.jpg' },
-              { label: 'CCTV & Security', image: '/images/facilities/cctv-security.jpg' },
-              { label: 'Front Reception', image: '/images/facilities/reception.jpg' },
-              { label: 'Mess & Cafeteria', image: '/images/facilities/mess-cafeteria.jpg' },
-              { label: 'Wi-Fi Workspace', image: '/images/facilities/wifi-workspace.jpg' },
-              { label: 'Indoor Games', image: '/images/facilities/indoor-games.jpg' },
-              { label: 'Outdoor Sports', image: '/images/facilities/outdoor-sports.jpg' },
-              { label: 'Study Area', image: '/images/accommodation/study-area.jpg' },
+              { label: 'Swimming Pool', image: '/images/facilities/swimming-pool.jpg', query: '/properties?q=Swimming%20Pool' },
+              { label: 'Fitness Gym', image: '/images/facilities/gym.jpg', query: '/properties?q=Gym' },
+              { label: 'Laundry Room', image: '/images/facilities/laundry-room.jpg', query: '/properties?q=Laundry' },
+              { label: 'Dedicated Parking', image: '/images/facilities/parking.jpg', query: '/properties?q=Parking' },
+              { label: 'Garden Courtyard', image: '/images/facilities/garden.jpg', query: '/properties?q=Garden' },
+              { label: 'CCTV & Security', image: '/images/facilities/cctv-security.jpg', query: '/properties?q=CCTV' },
+              { label: 'Front Reception', image: '/images/facilities/reception.jpg', query: '/properties' },
+              { label: 'Mess & Cafeteria', image: '/images/facilities/mess-cafeteria.jpg', query: '/properties?q=Mess' },
+              { label: 'Wi-Fi Workspace', image: '/images/facilities/wifi-workspace.jpg', query: '/properties?q=WiFi' },
+              { label: 'Indoor Games', image: '/images/facilities/indoor-games.jpg', query: '/properties?q=Indoor%20Games' },
+              { label: 'Outdoor Sports', image: '/images/facilities/outdoor-sports.jpg', query: '/properties?q=Sports' },
+              { label: 'Study Area', image: '/images/accommodation/study-area.jpg', query: '/properties?q=Study' },
             ].map((fac) => (
-              <div
+              <Link
                 key={fac.label}
-                className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition-shadow"
+                to={fac.query}
+                className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-brand-300 transition-all cursor-pointer group"
               >
                 <img
                   src={fac.image}
                   alt={fac.label}
                   loading="lazy"
-                  className="w-full h-24 object-cover"
+                  className="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <div className="p-2 text-center">
-                  <span className="text-[11px] font-bold text-slate-800">{fac.label}</span>
+                  <span className="text-[11px] font-bold text-slate-800 group-hover:text-brand-600">{fac.label}</span>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
@@ -416,7 +417,18 @@ export default function Home() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-gradient-to-br from-amber-50 to-white rounded-3xl p-6 border border-amber-200 shadow-sm flex flex-col justify-between space-y-4">
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => navigate('/tiffin')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                navigate('/tiffin');
+              }
+            }}
+            className="bg-gradient-to-br from-amber-50 to-white rounded-3xl p-6 border border-amber-200 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all flex flex-col justify-between space-y-4 cursor-pointer"
+          >
             <div>
               <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full mb-3">
                 Food & Daily Essentials
@@ -429,16 +441,23 @@ export default function Home() {
               </p>
             </div>
             <div className="flex gap-2">
-              <Link to="/tiffin" className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs">
+              <span className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs">
                 Tiffin Plans
-              </Link>
-              <Link to="/essentials" className="px-4 py-2 rounded-xl bg-white border border-amber-300 text-amber-800 font-bold text-xs">
+              </span>
+              <Link
+                to="/essentials"
+                onClick={(e) => e.stopPropagation()}
+                className="px-4 py-2 rounded-xl bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 font-bold text-xs"
+              >
                 Daily Dairy
               </Link>
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-emerald-50 to-white rounded-3xl p-6 border border-emerald-200 shadow-sm flex flex-col justify-between space-y-4">
+          <Link
+            to="/pre-cut"
+            className="bg-gradient-to-br from-emerald-50 to-white rounded-3xl p-6 border border-emerald-200 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all flex flex-col justify-between space-y-4 cursor-pointer group"
+          >
             <div>
               <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full mb-3">
                 Ready-to-Use Produce
@@ -450,13 +469,16 @@ export default function Home() {
                 Zero peeling, zero chopping. Ozone-washed diced onions, tomatoes, stir-fry mixes & fresh fruit bowls sealed fresh under 2 hours of dispatch.
               </p>
             </div>
-            <Link to="/pre-cut" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs w-fit">
+            <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 group-hover:bg-emerald-700 text-white font-bold text-xs w-fit">
               <span>Order Pre-Cut Produce</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
+            </span>
+          </Link>
 
-          <div className="bg-gradient-to-br from-indigo-50 to-white rounded-3xl p-6 border border-indigo-200 shadow-sm flex flex-col justify-between space-y-4">
+          <Link
+            to="/furniture"
+            className="bg-gradient-to-br from-indigo-50 to-white rounded-3xl p-6 border border-indigo-200 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all flex flex-col justify-between space-y-4 cursor-pointer group"
+          >
             <div>
               <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full mb-3">
                 Buy & Sell Furniture
@@ -468,11 +490,11 @@ export default function Home() {
                 Grab gently used study desks, ergonomic chairs, wardrobes & new mattresses from verified students and coordinate pickup directly.
               </p>
             </div>
-            <Link to="/furniture" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs w-fit">
+            <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 group-hover:bg-indigo-700 text-white font-bold text-xs w-fit">
               <span>Explore Marketplace</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
+            </span>
+          </Link>
         </div>
       </section>
 

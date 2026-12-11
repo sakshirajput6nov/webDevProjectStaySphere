@@ -14,16 +14,19 @@ import {
   ShoppingBag,
   Sofa,
   Package,
-  MessageSquareWarning
+  MessageSquareWarning,
+  KeyRound
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { MOCK_PROPERTIES } from '../data/mockProperties';
 import { BarChartCard, TrendColumnsCard } from '../components/DashboardCharts';
+import ChangePasswordModal from '../components/ChangePasswordModal';
 import api from '../services/api';
 
 export default function AdminDashboard() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('properties');
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [properties, setProperties] = useState(MOCK_PROPERTIES);
   const [usersList, setUsersList] = useState([]);
   const [bookings, setBookings] = useState([]);
@@ -170,10 +173,20 @@ export default function AdminDashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-slate-800/80 px-3.5 py-2 rounded-xl border border-slate-700 text-xs">
-          <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          <span className="text-slate-300">System Status: </span>
-          <span className="text-emerald-400 font-bold">100% Operational</span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setIsChangePasswordOpen(true)}
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white flex items-center gap-1.5"
+          >
+            <KeyRound className="w-4 h-4" />
+            <span>Change Password</span>
+          </button>
+          <div className="flex items-center gap-2 bg-slate-800/80 px-3.5 py-2 rounded-xl border border-slate-700 text-xs">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <span className="text-slate-300">System Status: </span>
+            <span className="text-emerald-400 font-bold">100% Operational</span>
+          </div>
         </div>
       </div>
 
@@ -757,6 +770,11 @@ export default function AdminDashboard() {
           </div>
         </div>
       )}
+
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </div>
   );
 }

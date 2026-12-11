@@ -15,12 +15,14 @@ import {
   DollarSign,
   Trash2,
   ExternalLink,
-  Edit3
+  Edit3,
+  KeyRound
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { MOCK_PROPERTIES, CITIES, AMENITIES_LIST } from '../data/mockProperties';
 import { BarChartCard } from '../components/DashboardCharts';
+import ChangePasswordModal from '../components/ChangePasswordModal';
 import api from '../services/api';
 
 const PANORAMA_PRESETS = [
@@ -41,6 +43,7 @@ export default function OwnerDashboard() {
   const [loading, setLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingProperty, setEditingProperty] = useState(null);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
   // New/Edit property form state
   const [newTitle, setNewTitle] = useState('');
@@ -371,13 +374,23 @@ export default function OwnerDashboard() {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowAddForm(true)}
-          className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          <span>List New Property</span>
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setIsChangePasswordOpen(true)}
+            className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 flex items-center gap-2"
+          >
+            <KeyRound className="w-4 h-4" />
+            <span>Change Password</span>
+          </button>
+          <button
+            onClick={() => setShowAddForm(true)}
+            className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            <span>List New Property</span>
+          </button>
+        </div>
       </div>
 
       {/* Metrics Row */}
@@ -894,6 +907,11 @@ export default function OwnerDashboard() {
           </div>
         </div>
       )}
+
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import {
   login,
   getMe,
   updateProfile,
+  changePassword,
   getAddresses,
   addAddress,
   deleteAddress,
@@ -28,6 +29,7 @@ router.post('/register', authLimiter, register);
 router.post('/login', authLimiter, login);
 router.get('/me', protect, getMe);
 router.put('/profile', protect, updateProfile);
+router.put('/change-password', protect, changePassword);
 router.get('/addresses', protect, getAddresses);
 router.post('/addresses', protect, addAddress);
 router.delete('/addresses/:addressId', protect, deleteAddress);

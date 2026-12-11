@@ -12,16 +12,19 @@ import {
   Utensils,
   Milk,
   Sofa,
-  ShoppingCart
+  ShoppingCart,
+  KeyRound
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import ChangePasswordModal from './ChangePasswordModal';
 
 export default function Navbar() {
   const { user, isAuthenticated, role, logout } = useAuth();
   const { itemCount } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -206,6 +209,17 @@ export default function Navbar() {
                     )}
                     <button
                       type="button"
+                      onClick={() => {
+                        setUserDropdownOpen(false);
+                        setIsChangePasswordOpen(true);
+                      }}
+                      className="w-full text-left flex items-center gap-2 px-4 py-2 text-slate-700 hover:bg-slate-50 hover:text-brand-600 font-medium"
+                    >
+                      <KeyRound className="w-4 h-4" />
+                      Change Password
+                    </button>
+                    <button
+                      type="button"
                       onClick={handleLogout}
                       className="w-full text-left flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 font-medium border-t border-slate-100 mt-1"
                     >
@@ -293,15 +307,26 @@ export default function Navbar() {
 
           <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
             {isAuthenticated ? (
-              <button
-                onClick={() => {
-                  handleLogout();
-                  setMobileMenuOpen(false);
-                }}
-                className="w-full py-2.5 text-center text-xs font-bold text-red-600 bg-red-50 rounded-xl"
-              >
-                Sign Out
-              </button>
+              <>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setIsChangePasswordOpen(true);
+                  }}
+                  className="w-full py-2.5 text-center text-xs font-bold text-slate-700 border border-slate-300 rounded-xl"
+                >
+                  Change Password
+                </button>
+                <button
+                  onClick={() => {
+                    handleLogout();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full py-2.5 text-center text-xs font-bold text-red-600 bg-red-50 rounded-xl"
+                >
+                  Sign Out
+                </button>
+              </>
             ) : (
               <>
                 <Link
@@ -323,6 +348,11 @@ export default function Navbar() {
           </div>
         </div>
       )}
+
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </nav>
   );
 }

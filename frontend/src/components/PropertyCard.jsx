@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Compass,
   MapPin,
@@ -16,6 +16,16 @@ import {
 import { getPropertyFallbackImage } from '../data/facilityAssets';
 
 export default function PropertyCard({ property, isCompared = false, onToggleCompare }) {
+  const navigate = useNavigate();
+  const detailPath = `/properties/${property._id || property.id}`;
+
+  const handleCardActivate = () => navigate(detailPath);
+  const handleCardKeyDown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      handleCardActivate();
+    }
+  };
   // Count available beds across all rooms
   const totalBeds = property.rooms?.reduce((acc, r) => acc + (r.beds?.length || 0), 0) || 0;
   const availableBeds = property.rooms?.reduce(
@@ -37,7 +47,14 @@ export default function PropertyCard({ property, isCompared = false, onToggleCom
   };
 
   return (
-    <div className="bg-white rounded-2xl overflow-hidden border border-slate-200/90 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group">
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={handleCardActivate}
+      onKeyDown={handleCardKeyDown}
+      aria-label={`View details for ${property.title}`}
+      className="bg-white rounded-2xl overflow-hidden border border-slate-200/90 shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-brand-300 transition-all duration-300 flex flex-col group cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-500"
+    >
       {/* Cover Image Container */}
       <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
         <img
@@ -146,7 +163,10 @@ export default function PropertyCard({ property, isCompared = false, onToggleCom
           {onToggleCompare ? (
             <button
               type="button"
-              onClick={() => onToggleCompare(property)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleCompare(property);
+              }}
               className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-colors ${
                 isCompared
                   ? 'bg-brand-600 text-white border-brand-600'
@@ -159,13 +179,10 @@ export default function PropertyCard({ property, isCompared = false, onToggleCom
           ) : (
             <span className="text-xs text-slate-600">Zero Brokerage</span>
           )}
-          <Link
-            to={`/properties/${property._id || property.id}`}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 hover:text-brand-700 group-hover:translate-x-0.5 transition-all"
-          >
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 group-hover:text-brand-700 group-hover:translate-x-0.5 transition-all">
             <span>Explore & Book</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          </span>
         </div>
       </div>
     </div>

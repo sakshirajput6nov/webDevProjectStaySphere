@@ -780,6 +780,92 @@ async function runTestSuite() {
       await pendingProp.save();
     }
 
+    // 27. Test Change Password Security & Bcrypt Re-Hashing
+    console.log('\n2️⃣7️⃣ Testing Change Password Workflow & Bcrypt Hashing:');
+    const badCurrRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: '/api/auth/change-password',
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${studentToken}`,
+        },
+      },
+      {
+        currentPassword: 'WrongPassword99',
+        newPassword: 'UpdatedPass99',
+        confirmPassword: 'UpdatedPass99',
+      }
+    );
+    assert(badCurrRes.status === 401, 'Change password rejects incorrect current password (401)');
+
+    const mismatchRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: '/api/auth/change-password',
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${studentToken}`,
+        },
+      },
+      {
+        currentPassword: 'Password123!',
+        newPassword: 'UpdatedPass99',
+        confirmPassword: 'DifferentPass99',
+      }
+    );
+    assert(mismatchRes.status === 400, 'Change password rejects mismatched new passwords (400)');
+
+    const goodPwdRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: '/api/auth/change-password',
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${studentToken}`,
+        },
+      },
+      {
+        currentPassword: 'Password123!',
+        newPassword: 'UpdatedPass99',
+        confirmPassword: 'UpdatedPass99',
+      }
+    );
+    assert(goodPwdRes.status === 200 && goodPwdRes.body.success === true, 'Change password succeeds with valid input (200 OK)');
+
+    const updatedStudentDoc = await User.findOne({ email: testEmail });
+    assert(updatedStudentDoc?.password?.startsWith('$2'), 'New password is stored securely as bcrypt hash');
+
+    const oldLoginRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: '/api/auth/login',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      },
+      { email: testEmail, password: 'Password123!' }
+    );
+    assert(oldLoginRes.status === 401, 'Old password no longer works after change (401)');
+
+    const newLoginRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: '/api/auth/login',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      },
+      { email: testEmail, password: 'UpdatedPass99' }
+    );
+    assert(newLoginRes.status === 200 && !!newLoginRes.body.token, 'New password logs in successfully (200 OK)');
+
     console.log(`\n======================================================`);
     console.log(`🏁 TEST SUITE COMPLETE: ${passed} PASSED, ${failed} FAILED`);
     console.log(`======================================================\n`);

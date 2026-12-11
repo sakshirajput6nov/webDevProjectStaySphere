@@ -249,7 +249,17 @@ export default function FurnitureMarketplace() {
             return (
               <div
                 key={item._id || item.id}
-                className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl transition-all overflow-hidden flex flex-col"
+                role="button"
+                tabIndex={0}
+                onClick={() => navigate(`/furniture/${item._id || item.id}`)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    navigate(`/furniture/${item._id || item.id}`);
+                  }
+                }}
+                aria-label={`View furniture listing ${item.title}`}
+                className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-0.5 hover:border-brand-300 transition-all overflow-hidden flex flex-col cursor-pointer group focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
                 <div className="relative aspect-[16/10] bg-slate-100">
                   <img
@@ -274,7 +284,11 @@ export default function FurnitureMarketplace() {
                   </div>
 
                   <button
-                    onClick={() => handleToggleFavorite(item._id)}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleFavorite(item._id);
+                    }}
                     className={`absolute top-3 right-3 p-2 rounded-full shadow ${
                       isSaved ? 'bg-red-500 text-white' : 'bg-white/90 text-slate-600 hover:text-red-500'
                     }`}
@@ -316,13 +330,10 @@ export default function FurnitureMarketplace() {
                       )}
                     </div>
 
-                    <Link
-                      to={`/furniture/${item._id || item.id}`}
-                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold"
-                    >
+                    <span className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-brand-600 group-hover:bg-brand-700 text-white font-bold transition-colors">
                       <span>View & Contact</span>
                       <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    </span>
                   </div>
                 </div>
               </div>
