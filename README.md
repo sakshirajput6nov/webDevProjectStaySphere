@@ -51,15 +51,18 @@ The application will be live at:
 
 ---
 
-## Pre-Seeded Test Credentials
+## DEMO LOGIN CREDENTIALS
 
-You can sign in or register with any account, or test using the pre-seeded accounts:
+> **Security Notice:** These credentials are strictly for **local development and project demonstration only**. Never enable or reuse these credentials in a production deployment.
 
-| Role | Email | Password | Access / Capabilities |
+| Role | Email | Password | Dashboard & Permissions |
 | :--- | :--- | :--- | :--- |
-| **Student** | `student@staysphere.com` | `Student123!` | Explore stays, 360° tour, book beds, schedule visits, student dashboard |
-| **Property Owner** | `owner@staysphere.com` | `Owner123!` | Host portal, manage listings, toggle bed occupancy, view tenant bookings |
-| **Administrator** | `admin@staysphere.com` | `Admin123!` | Superadmin console, host verification audits, user directory, audit ledger |
+| **Admin** | `admin@staysphere.demo` | `Admin@123` | `/admin/dashboard` — Manage PGs/Hostels/Flats, Approve/Reject listings, User & role management, Analytics, Complaints & Security oversight |
+| **Property Owner** | `owner@staysphere.demo` | `Owner@123` | `/owner/dashboard` — Add/edit properties, Manage facilities & bed availability, Accept/Reject bookings, Monthly earnings |
+| **Student / Tenant** | `student@staysphere.demo` | `Student@123` | `/dashboard` — Search & compare stays, Book beds, Schedule visits, Submit reviews & complaints, Tiffins/Essentials/Furniture |
+| **Security Personnel** | `security@staysphere.demo` | `Security@123` | `/security/dashboard` — View assigned properties, Verify visitor IDs, Gate Check-In/Check-Out, Incident reports, Emergency contacts |
+
+*(Additional legacy demo accounts preserved: `vendor@staysphere.com` / `Vendor123!` for Service Vendors `/vendor/dashboard`, plus `student@staysphere.com`, `owner@staysphere.com`, and `admin@staysphere.com`.)*
 
 ---
 

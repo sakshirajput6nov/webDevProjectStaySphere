@@ -30,7 +30,7 @@ const roomSchema = new mongoose.Schema({
   },
   sharingType: {
     type: String,
-    enum: ['Single', 'Double', 'Triple', 'Four'],
+    enum: ['Single', 'Double', 'Triple', 'Four', 'Dormitory'],
     default: 'Double',
   },
   floor: {
@@ -72,7 +72,7 @@ const propertySchema = new mongoose.Schema(
     },
     propertyType: {
       type: String,
-      enum: ['PG', 'Flat'],
+      enum: ['PG', 'Flat', 'Hostel'],
       default: 'PG',
     },
     genderPreference: {
@@ -93,11 +93,54 @@ const propertySchema = new mongoose.Schema(
     },
     pricing: {
       startingPrice: { type: Number, required: true },
+      yearlyPrice: { type: Number },
       securityDeposit: { type: Number, required: true },
       maintenanceFee: { type: Number, default: 1000 },
       electricityRule: { type: String, default: 'Metered' },
       noticePeriodDays: { type: Number, default: 30 },
     },
+    isFeatured: {
+      type: Boolean,
+      default: false,
+    },
+    approvalStatus: {
+      type: String,
+      enum: ['Pending', 'Approved', 'Rejected'],
+      default: 'Approved',
+    },
+    furnishingStatus: {
+      type: String,
+      enum: ['Fully Furnished', 'Semi-Furnished', 'Unfurnished'],
+      default: 'Fully Furnished',
+    },
+    flatConfig: {
+      type: String,
+      default: '',
+    },
+    bathroomsCount: {
+      type: Number,
+      default: 1,
+    },
+    balconyCount: {
+      type: Number,
+      default: 1,
+    },
+    parkingAvailable: {
+      type: Boolean,
+      default: true,
+    },
+    availableFrom: {
+      type: String,
+      default: 'Immediate',
+    },
+    rules: [{ type: String }],
+    facilityImages: [
+      {
+        name: String,
+        image: String,
+        category: String,
+      },
+    ],
     images: [{ type: String }],
     gallery: [
       {

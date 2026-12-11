@@ -17,19 +17,43 @@ import {
   Trash2,
   Edit2,
   Save,
-  Compass
+  Compass,
+  ShoppingBag,
+  Repeat,
+  Sofa,
+  ShoppingCart,
+  Search,
+  MessageSquareWarning,
+  Sparkles
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import { MOCK_PROPERTIES } from '../data/mockProperties';
+import { FALLBACK_AVATAR_IMAGE, getPropertyFallbackImage } from '../data/facilityAssets';
 import api from '../services/api';
 
 export default function StudentDashboard() {
   const { user } = useAuth();
+  const { itemCount } = useCart();
   const [activeTab, setActiveTab] = useState('bookings');
   const [bookings, setBookings] = useState([]);
   const [visits, setVisits] = useState([]);
   const [savedProperties, setSavedProperties] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [subscriptions, setSubscriptions] = useState([]);
+  const [myFurniture, setMyFurniture] = useState([]);
+  const [savedFurniture, setSavedFurniture] = useState([]);
+  const [complaints, setComplaints] = useState([]);
+  const [recommendedProps, setRecommendedProps] = useState([]);
+  const [recentSearches, setRecentSearches] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Complaint submission form
+  const [compCategory, setCompCategory] = useState('Maintenance');
+  const [compPropertyId, setCompPropertyId] = useState('');
+  const [compSubject, setCompSubject] = useState('');
+  const [compDescription, setCompDescription] = useState('');
+  const [submittingComp, setSubmittingComp] = useState(false);
 
   // Editable Profile fields
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -80,8 +104,107 @@ export default function StudentDashboard() {
       } catch {
         setSavedProperties([]);
       }
+
+      // 4. Fetch grocery/tiffin orders, subscriptions, complaints & recommended accommodations
+      const [ordRes, subRes, mfRes, sfRes, cmpRes, recRes] = await Promise.all([
+        api.get('/orders/my-orders').catch(() => ({ data: [] })),
+        api.get('/subscriptions/my-subscriptions').catch(() => ({ data: [] })),
+        api.get('/furniture/my-listings').catch(() => ({ data: [] })),
+        api.get('/furniture/saved/list').catch(() => ({ data: [] })),
+        api.get('/complaints/my-complaints').catch(() => ({ data: [] })),
+        api.get('/properties', { params: { featured: 'true' } }).catch(() => ({ data: MOCK_PROPERTIES })),
+      ]);
+      setOrders(Array.isArray(ordRes.data) ? ordRes.data : []);
+      setSubscriptions(Array.isArray(subRes.data) ? subRes.data : []);
+      setMyFurniture(Array.isArray(mfRes.data) ? mfRes.data : []);
+      setSavedFurniture(Array.isArray(sfRes.data) ? sfRes.data : []);
+      setComplaints(Array.isArray(cmpRes.data) ? cmpRes.data : []);
+      const recList = Array.isArray(recRes.data) ? recRes.data : MOCK_PROPERTIES;
+      setRecommendedProps(recList.slice(0, 3));
+      if (recList[0]?._id && !compPropertyId) {
+        setCompPropertyId(recList[0]._id);
+      }
+
+      try {
+        const storedSearches = JSON.parse(localStorage.getItem('staysphere_recent_searches') || '[]');
+        setRecentSearches(
+          storedSearches.length > 0
+            ? storedSearches
+            : ['Noida • PG', 'Ghaziabad • Hostel', 'Bangalore • 2BHK Flat']
+        );
+      } catch {
+        setRecentSearches(['Noida • PG', 'Ghaziabad • Hostel']);
+      }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSubmitComplaint = async (e) => {
+    e.preventDefault();
+    setSubmittingComp(true);
+    try {
+      const res = await api.post('/complaints', {
+        propertyId: compPropertyId || undefined,
+        category: compCategory,
+        subject: compSubject,
+        description: compDescription,
+      });
+      if (res.data?.complaint) {
+        setComplaints((prev) => [res.data.complaint, ...prev]);
+        setCompSubject('');
+        setCompDescription('');
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to submit complaint.');
+    } finally {
+      setSubmittingComp(false);
+    }
+  };
+
+  const handleCancelOrder = async (orderId) => {
+    if (!window.confirm('Cancel this food/essentials order?')) return;
+    try {
+      const res = await api.patch(`/orders/${orderId}/status`, { status: 'Cancelled' });
+      if (res.data?.order) {
+        setOrders((prev) => prev.map((o) => (o._id === orderId ? res.data.order : o)));
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not cancel order.');
+    }
+  };
+
+  const handleSubscriptionStatus = async (subId, status) => {
+    try {
+      const res = await api.patch(`/subscriptions/${subId}/status`, { status });
+      if (res.data?.subscription) {
+        setSubscriptions((prev) =>
+          prev.map((s) => (s._id === subId ? res.data.subscription : s))
+        );
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not update subscription.');
+    }
+  };
+
+  const handleMarkFurnitureSold = async (itemId) => {
+    try {
+      const res = await api.put(`/furniture/${itemId}`, { status: 'Sold' });
+      if (res.data?.listing) {
+        setMyFurniture((prev) => prev.map((f) => (f._id === itemId ? res.data.listing : f)));
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not mark item sold.');
+    }
+  };
+
+  const handleDeleteFurniture = async (itemId) => {
+    if (!window.confirm('Delete this furniture listing?')) return;
+    try {
+      await api.delete(`/furniture/${itemId}`);
+      setMyFurniture((prev) => prev.filter((f) => f._id !== itemId));
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not delete listing.');
     }
   };
 
@@ -147,9 +270,14 @@ export default function StudentDashboard() {
       <div className="bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
         <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center font-bold text-2xl text-white">
-              {profileName?.[0] || user?.name?.[0] || 'S'}
-            </div>
+            <img
+              src={user?.avatar || FALLBACK_AVATAR_IMAGE}
+              alt={profileName || 'Student'}
+              onError={(e) => {
+                e.currentTarget.src = FALLBACK_AVATAR_IMAGE;
+              }}
+              className="w-16 h-16 rounded-2xl object-cover border-2 border-white/30 shadow-md"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-extrabold tracking-tight">
@@ -165,12 +293,21 @@ export default function StudentDashboard() {
             </div>
           </div>
 
-          <Link
-            to="/properties"
-            className="px-4 py-2.5 rounded-xl bg-white text-brand-800 font-bold text-xs shadow-md hover:bg-brand-50 transition-colors"
-          >
-            Explore More PGs
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/cart"
+              className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20 flex items-center gap-1.5"
+            >
+              <ShoppingCart className="w-4 h-4" />
+              <span>Cart ({itemCount})</span>
+            </Link>
+            <Link
+              to="/properties"
+              className="px-4 py-2.5 rounded-xl bg-white text-brand-800 font-bold text-xs shadow-md hover:bg-brand-50 transition-colors"
+            >
+              Explore More PGs
+            </Link>
+          </div>
         </div>
 
         {/* Stats Row */}
@@ -188,6 +325,23 @@ export default function StudentDashboard() {
             <span className="text-[11px] text-brand-200">Saved Properties</span>
           </div>
         </div>
+      </div>
+
+      {/* Recent Searches & Quick Discovery Strip */}
+      <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center gap-2 text-xs">
+        <span className="font-bold text-slate-700 flex items-center gap-1.5 mr-1">
+          <Search className="w-3.5 h-3.5 text-brand-600" />
+          Recent Searches:
+        </span>
+        {recentSearches.map((term) => (
+          <Link
+            key={term}
+            to={`/properties?q=${encodeURIComponent(term.split(' • ')[0])}`}
+            className="px-3 py-1 rounded-full bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 font-semibold transition-colors"
+          >
+            {term}
+          </Link>
+        ))}
       </div>
 
       {/* Navigation Tabs */}
@@ -226,6 +380,54 @@ export default function StudentDashboard() {
         >
           <Heart className="w-4 h-4" />
           <span>Saved Properties ({savedProperties.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('orders')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            activeTab === 'orders'
+              ? 'bg-brand-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <ShoppingBag className="w-4 h-4" />
+          <span>Food & Grocery Orders ({orders.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('subscriptions')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            activeTab === 'subscriptions'
+              ? 'bg-brand-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <Repeat className="w-4 h-4" />
+          <span>Subscriptions ({subscriptions.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('furniture')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            activeTab === 'furniture'
+              ? 'bg-brand-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <Sofa className="w-4 h-4" />
+          <span>Furniture ({myFurniture.length + savedFurniture.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('complaints')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            activeTab === 'complaints'
+              ? 'bg-brand-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <MessageSquareWarning className="w-4 h-4" />
+          <span>Complaints ({complaints.length})</span>
         </button>
 
         <button
@@ -505,7 +707,264 @@ export default function StudentDashboard() {
         </div>
       )}
 
-      {/* Tab 4: Tenant Profile */}
+      {/* Tab 4: Food & Grocery Orders */}
+      {activeTab === 'orders' && (
+        <div className="space-y-4">
+          {orders.length === 0 ? (
+            <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 space-y-3">
+              <ShoppingBag className="w-12 h-12 text-slate-300 mx-auto" />
+              <h3 className="text-base font-bold text-slate-800">No Food or Daily Essential Orders Yet</h3>
+              <p className="text-xs text-slate-500">Order milk, curd, fruits, or ready-to-cook pre-cut veggies anytime.</p>
+              <Link to="/essentials" className="inline-block px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold">
+                Shop Daily Essentials
+              </Link>
+            </div>
+          ) : (
+            orders.map((ord) => (
+              <div key={ord._id} className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-bold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded">
+                      {ord.orderReference}
+                    </span>
+                    <span className="font-bold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded">
+                      {ord.status}
+                    </span>
+                  </div>
+                  <span className="text-base font-extrabold text-slate-900">
+                    ₹{ord.totalAmount?.toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <p className="text-slate-600">
+                  <strong>Delivery Slot:</strong> {ord.deliverySlot} • {ord.deliveryAddress?.line1}, {ord.deliveryAddress?.city}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {ord.items?.map((it, idx) => (
+                    <span key={idx} className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">
+                      {it.name} ({it.packLabel}) × {it.quantity}
+                    </span>
+                  ))}
+                </div>
+                {ord.status === 'Placed' && (
+                  <button
+                    onClick={() => handleCancelOrder(ord._id)}
+                    className="text-red-600 font-bold hover:underline"
+                  >
+                    Cancel Order
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Tab 5: Subscriptions */}
+      {activeTab === 'subscriptions' && (
+        <div className="space-y-4">
+          {subscriptions.length === 0 ? (
+            <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 space-y-3">
+              <Repeat className="w-12 h-12 text-slate-300 mx-auto" />
+              <h3 className="text-base font-bold text-slate-800">No Active Tiffin or Dairy Subscriptions</h3>
+              <Link to="/tiffin" className="inline-block px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold">
+                Explore Tiffin Plans
+              </Link>
+            </div>
+          ) : (
+            subscriptions.map((sub) => (
+              <div key={sub._id} className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-mono font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded">
+                      {sub.subscriptionReference}
+                    </span>
+                    <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                      {sub.status}
+                    </span>
+                  </div>
+                  <h4 className="font-bold text-sm text-slate-900">{sub.serviceName}</h4>
+                  <p className="text-slate-600">
+                    {sub.planName} • ₹{sub.pricePerCycle}/{sub.frequency} • {sub.deliverySlot}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {sub.status === 'Active' && (
+                    <button
+                      onClick={() => handleSubscriptionStatus(sub._id, 'Paused')}
+                      className="px-3 py-1.5 rounded-lg border border-amber-300 text-amber-700 font-bold"
+                    >
+                      Pause
+                    </button>
+                  )}
+                  {sub.status === 'Paused' && (
+                    <button
+                      onClick={() => handleSubscriptionStatus(sub._id, 'Active')}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold"
+                    >
+                      Resume
+                    </button>
+                  )}
+                  {sub.status !== 'Cancelled' && (
+                    <button
+                      onClick={() => handleSubscriptionStatus(sub._id, 'Cancelled')}
+                      className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 font-bold"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Tab 6: Furniture Listings & Favorites */}
+      {activeTab === 'furniture' && (
+        <div className="space-y-6 text-xs">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">My Furniture Listings for Sale ({myFurniture.length})</h3>
+            <Link to="/furniture" className="px-3.5 py-2 rounded-xl bg-brand-600 text-white font-bold">
+              Manage / Sell Furniture
+            </Link>
+          </div>
+          {myFurniture.length === 0 ? (
+            <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-500">
+              You haven't listed any furniture for sale yet.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {myFurniture.map((f) => (
+                <div key={f._id} className="bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                      {f.status}
+                    </span>
+                    <h4 className="font-bold text-sm text-slate-900 mt-1">{f.title}</h4>
+                    <p className="text-slate-500">
+                      ₹{f.price} • {f.inquiries?.length || 0} buyer inquiries
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    {f.status !== 'Sold' && (
+                      <button
+                        onClick={() => handleMarkFurnitureSold(f._id)}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold"
+                      >
+                        Mark Sold
+                      </button>
+                    )}
+                    <button
+                      onClick={() => handleDeleteFurniture(f._id)}
+                      className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 font-bold"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <h3 className="text-sm font-bold text-slate-900 pt-2">Saved Furniture Favorites ({savedFurniture.length})</h3>
+          {savedFurniture.length === 0 ? (
+            <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-500">
+              Bookmark study tables, chairs, or beds in the Furniture Marketplace to view them here.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {savedFurniture.map((f) => (
+                <Link key={f._id} to={`/furniture/${f._id}`} className="bg-white rounded-2xl p-4 border border-slate-200 hover:shadow-md">
+                  <span className="font-bold text-slate-900 block">{f.title}</span>
+                  <span className="text-brand-600 font-extrabold">₹{f.price}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab 7: Complaints & Support */}
+      {activeTab === 'complaints' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start text-xs">
+          <form onSubmit={handleSubmitComplaint} className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <MessageSquareWarning className="w-4 h-4 text-brand-600" /> Submit Complaint / Feedback
+            </h3>
+            <select
+              value={compCategory}
+              onChange={(e) => setCompCategory(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold"
+            >
+              {['Maintenance', 'Security', 'Food & Mess', 'Billing & Deposit', 'Noise & Rules', 'Other'].map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+            <select
+              value={compPropertyId}
+              onChange={(e) => setCompPropertyId(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300"
+            >
+              <option value="">General Platform Support</option>
+              {recommendedProps.map((p) => (
+                <option key={p._id || p.id} value={p._id || p.id}>{p.title}</option>
+              ))}
+            </select>
+            <input
+              type="text"
+              required
+              value={compSubject}
+              onChange={(e) => setCompSubject(e.target.value)}
+              placeholder="Subject *"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300"
+            />
+            <textarea
+              rows="3"
+              required
+              value={compDescription}
+              onChange={(e) => setCompDescription(e.target.value)}
+              placeholder="Describe the issue or feedback clearly *"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300"
+            />
+            <button
+              type="submit"
+              disabled={submittingComp}
+              className="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold"
+            >
+              {submittingComp ? 'Submitting...' : 'Submit Ticket'}
+            </button>
+          </form>
+
+          <div className="lg:col-span-2 space-y-3">
+            {complaints.length === 0 ? (
+              <div className="bg-white rounded-2xl p-10 text-center border border-slate-200 text-slate-500">
+                No complaints or support tickets submitted yet.
+              </div>
+            ) : (
+              complaints.map((c) => (
+                <div key={c._id} className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded">{c.complaintRef}</span>
+                      <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">{c.category}</span>
+                    </div>
+                    <span className="font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full">{c.status}</span>
+                  </div>
+                  <h4 className="font-bold text-sm text-slate-900">{c.subject}</h4>
+                  <p className="text-slate-600">{c.description}</p>
+                  {c.adminNote && (
+                    <p className="text-emerald-700 bg-emerald-50 p-2 rounded-lg font-medium">
+                      Admin Note: {c.adminNote}
+                    </p>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 8: Tenant Profile */}
       {activeTab === 'profile' && (
         <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm max-w-2xl space-y-6">
           <div className="flex items-center justify-between pb-4 border-b border-slate-100">
@@ -607,6 +1066,48 @@ export default function StudentDashboard() {
             <p className="text-[11px] text-emerald-700">
               Your student government ID is verified. You can reserve any bed on StaySphere without manual screening delays.
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* Recommended Accommodations Section */}
+      {recommendedProps.length > 0 && (
+        <div className="space-y-4 pt-4 border-t border-slate-200">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-brand-600" />
+              Recommended Stays for You
+            </h3>
+            <Link to="/properties" className="text-xs font-bold text-brand-600 hover:underline">
+              Explore All →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {recommendedProps.map((prop) => (
+              <Link
+                key={prop._id || prop.id}
+                to={`/properties/${prop._id || prop.id}`}
+                className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-lg transition-all"
+              >
+                <img
+                  src={prop.images?.[0] || getPropertyFallbackImage(prop)}
+                  alt={prop.title}
+                  onError={(e) => {
+                    e.currentTarget.src = getPropertyFallbackImage(prop);
+                  }}
+                  className="w-full h-36 object-cover"
+                />
+                <div className="p-4 text-xs">
+                  <span className="text-[10px] font-bold uppercase text-brand-600">
+                    {prop.propertyType} • {prop.address?.city}
+                  </span>
+                  <h4 className="font-bold text-sm text-slate-900 line-clamp-1 mt-0.5">{prop.title}</h4>
+                  <span className="font-extrabold text-slate-900 block mt-1">
+                    ₹{(prop.pricing?.startingPrice || 8000).toLocaleString('en-IN')}/mo
+                  </span>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
       )}

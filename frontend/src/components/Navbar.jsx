@@ -2,21 +2,24 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Compass,
-  Home,
-  User,
   LogOut,
   Menu,
   X,
   Building2,
-  Shield,
   LayoutDashboard,
   Search,
-  Sparkles
+  Sparkles,
+  Utensils,
+  Milk,
+  Sofa,
+  ShoppingCart
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 
 export default function Navbar() {
   const { user, isAuthenticated, role, logout } = useAuth();
+  const { itemCount } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const navigate = useNavigate();
@@ -31,6 +34,8 @@ export default function Navbar() {
   const getDashboardPath = () => {
     if (role === 'admin') return '/admin/dashboard';
     if (role === 'owner') return '/owner/dashboard';
+    if (role === 'vendor') return '/vendor/dashboard';
+    if (role === 'security') return '/security/dashboard';
     return '/dashboard';
   };
 
@@ -48,58 +53,111 @@ export default function Navbar() {
                 StaySphere
               </span>
               <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-600 -mt-1">
-                Student & PG Discovery
+                Find Space • Live Easy
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation Links */}
-          <div className="hidden md:flex items-center gap-1 text-sm font-semibold text-slate-600">
+          <div className="hidden lg:flex items-center gap-0.5 text-xs font-semibold text-slate-600">
             <Link
               to="/properties"
-              className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 ${
-                location.pathname === '/properties'
+              className={`px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 whitespace-nowrap ${
+                location.pathname.startsWith('/properties')
                   ? 'text-brand-600 bg-brand-50'
                   : 'hover:text-brand-600 hover:bg-slate-50'
               }`}
             >
-              <Search className="w-4 h-4" />
-              Explore Stays
+              <Search className="w-3.5 h-3.5" />
+              Find PG / Flat
             </Link>
 
             <Link
-              to="/properties?hasTour=true"
-              className="px-3 py-1.5 rounded-lg hover:text-brand-600 hover:bg-slate-50 transition-colors flex items-center gap-1.5 text-slate-600"
+              to="/tiffin"
+              className={`px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 whitespace-nowrap ${
+                location.pathname === '/tiffin'
+                  ? 'text-brand-600 bg-brand-50'
+                  : 'hover:text-brand-600 hover:bg-slate-50'
+              }`}
             >
-              <Sparkles className="w-4 h-4 text-amber-500" />
-              360° Tours
+              <Utensils className="w-3.5 h-3.5 text-amber-600" />
+              Food & Tiffin
             </Link>
 
             <Link
-              to="/#why-staysphere"
-              className="px-3 py-1.5 rounded-lg hover:text-brand-600 hover:bg-slate-50 transition-colors text-slate-600"
+              to="/essentials"
+              className={`px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 whitespace-nowrap ${
+                location.pathname === '/essentials'
+                  ? 'text-brand-600 bg-brand-50'
+                  : 'hover:text-brand-600 hover:bg-slate-50'
+              }`}
             >
-              Why StaySphere
+              <Milk className="w-3.5 h-3.5 text-sky-600" />
+              Daily Essentials
+            </Link>
+
+            <Link
+              to="/pre-cut"
+              className={`px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 whitespace-nowrap ${
+                location.pathname === '/pre-cut'
+                  ? 'text-emerald-700 bg-emerald-50'
+                  : 'hover:text-emerald-700 hover:bg-slate-50'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
+              Pre-Cut Produce
+            </Link>
+
+            <Link
+              to="/furniture"
+              className={`px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 whitespace-nowrap ${
+                location.pathname.startsWith('/furniture')
+                  ? 'text-brand-600 bg-brand-50'
+                  : 'hover:text-brand-600 hover:bg-slate-50'
+              }`}
+            >
+              <Sofa className="w-3.5 h-3.5 text-indigo-500" />
+              Furniture
             </Link>
 
             {/* Direct Dashboard Link if logged in */}
             {isAuthenticated && (
               <Link
                 to={getDashboardPath()}
-                className={`px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 ${
+                className={`px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 whitespace-nowrap ${
                   location.pathname.includes('dashboard')
                     ? 'text-brand-600 bg-brand-50 font-bold'
                     : 'text-slate-600 hover:text-brand-600 hover:bg-slate-50'
                 }`}
               >
-                <LayoutDashboard className="w-4 h-4" />
-                {role === 'admin' ? 'Admin Portal' : role === 'owner' ? 'Owner Portal' : 'My Dashboard'}
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                {role === 'admin'
+                  ? 'Admin'
+                  : role === 'owner'
+                  ? 'Owner'
+                  : role === 'vendor'
+                  ? 'Vendor'
+                  : role === 'security'
+                  ? 'Security'
+                  : 'Dashboard'}
               </Link>
             )}
           </div>
 
-          {/* Right Section: Auth */}
-          <div className="hidden md:flex items-center gap-3">
+          {/* Right Section: Cart + Auth */}
+          <div className="hidden lg:flex items-center gap-2.5">
+            <Link
+              to="/cart"
+              className="relative p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors"
+              title="Shopping Cart"
+            >
+              <ShoppingCart className="w-4 h-4" />
+              {itemCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 bg-brand-600 text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center shadow">
+                  {itemCount}
+                </span>
+              )}
+            </Link>
 
             {isAuthenticated ? (
               <div className="relative">
@@ -175,8 +233,20 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Mobile Menu Button */}
-          <div className="flex items-center gap-2 md:hidden">
+          {/* Mobile Cart + Menu Button */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <Link
+              to="/cart"
+              className="relative p-2 rounded-lg text-slate-700 hover:bg-slate-100"
+              title="Cart"
+            >
+              <ShoppingCart className="w-5 h-5" />
+              {itemCount > 0 && (
+                <span className="absolute top-0 right-0 bg-brand-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                  {itemCount}
+                </span>
+              )}
+            </Link>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 rounded-lg text-slate-600 hover:bg-slate-100"
@@ -189,26 +259,33 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-5 space-y-3">
-          <Link
-            to="/properties"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block py-2 text-sm font-semibold text-slate-700"
-          >
-            Explore Stays
+        <div className="lg:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-5 space-y-2">
+          <Link to="/" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm font-semibold text-slate-700">
+            Home
           </Link>
-          <Link
-            to="/properties?hasTour=true"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block py-2 text-sm font-semibold text-slate-700"
-          >
-            360° Virtual Tours
+          <Link to="/properties" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm font-semibold text-slate-700">
+            Find PG / Flat / Hostel
+          </Link>
+          <Link to="/tiffin" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm font-semibold text-slate-700">
+            Food & Tiffin Subscriptions
+          </Link>
+          <Link to="/essentials" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm font-semibold text-slate-700">
+            Daily Dairy, Fruits & Vegetables
+          </Link>
+          <Link to="/pre-cut" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm font-semibold text-emerald-700">
+            Pre-Cut Fruits & Vegetables
+          </Link>
+          <Link to="/furniture" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm font-semibold text-slate-700">
+            Furniture Marketplace
+          </Link>
+          <Link to="/cart" onClick={() => setMobileMenuOpen(false)} className="block py-1.5 text-sm font-semibold text-slate-700">
+            Shopping Cart ({itemCount})
           </Link>
           {isAuthenticated && (
             <Link
               to={getDashboardPath()}
               onClick={() => setMobileMenuOpen(false)}
-              className="block py-2 text-sm font-semibold text-brand-600"
+              className="block py-1.5 text-sm font-semibold text-brand-600"
             >
               Open Dashboard ({role})
             </Link>

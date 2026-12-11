@@ -10,9 +10,11 @@ import {
   Building,
   Sparkles,
   Bed,
-  Check
+  Check,
+  Scale
 } from 'lucide-react';
 import PropertyCard from '../components/PropertyCard';
+import PropertyCompareModal from '../components/PropertyCompareModal';
 import {
   MOCK_PROPERTIES,
   CITIES,
@@ -32,13 +34,49 @@ export default function PropertyList() {
   const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '');
   const [selectedCity, setSelectedCity] = useState(searchParams.get('city') || 'All Cities');
   const [selectedGender, setSelectedGender] = useState(searchParams.get('gender') || 'All');
-  const [selectedPropertyType, setSelectedPropertyType] = useState('All');
+  const [selectedPropertyType, setSelectedPropertyType] = useState(
+    searchParams.get('type') || 'All'
+  );
   const [selectedSharing, setSelectedSharing] = useState('All');
   const [maxPrice, setMaxPrice] = useState(Number(searchParams.get('maxPrice')) || 20000);
   const [selectedAmenities, setSelectedAmenities] = useState([]);
   const [onlyVirtualTour, setOnlyVirtualTour] = useState(searchParams.get('hasTour') === 'true');
+  const [collectionFilter, setCollectionFilter] = useState(searchParams.get('collection') || 'all');
   const [sortBy, setSortBy] = useState('recommended');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [compareList, setCompareList] = useState([]);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
+
+  // Record recent searches cleanly in localStorage for StudentDashboard
+  useEffect(() => {
+    if (!searchTerm.trim() && selectedCity === 'All Cities' && selectedPropertyType === 'All') return;
+    try {
+      const prev = JSON.parse(localStorage.getItem('staysphere_recent_searches') || '[]');
+      const label = [
+        searchTerm.trim(),
+        selectedCity !== 'All Cities' ? selectedCity : '',
+        selectedPropertyType !== 'All' ? selectedPropertyType : '',
+      ]
+        .filter(Boolean)
+        .join(' • ');
+      if (!label) return;
+      const updated = [label, ...prev.filter((item) => item !== label)].slice(0, 6);
+      localStorage.setItem('staysphere_recent_searches', JSON.stringify(updated));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [searchTerm, selectedCity, selectedPropertyType]);
+
+  const toggleCompare = (prop) => {
+    const pid = prop._id || prop.id;
+    setCompareList((prev) => {
+      if (prev.some((item) => (item._id || item.id) === pid)) {
+        return prev.filter((item) => (item._id || item.id) !== pid);
+      }
+      if (prev.length >= 3) return prev;
+      return [...prev, prop];
+    });
+  };
 
   // Fetch from backend API if available, fallback to mock properties
   useEffect(() => {
@@ -75,6 +113,7 @@ export default function PropertyList() {
     setMaxPrice(20000);
     setSelectedAmenities([]);
     setOnlyVirtualTour(false);
+    setCollectionFilter('all');
     setSortBy('recommended');
     setSearchParams({});
   };
@@ -123,6 +162,18 @@ export default function PropertyList() {
           return false;
         }
 
+        // Collection filter (Featured, Popular, Budget, Highly Rated, Available, Fully Occupied)
+        const vacantCount =
+          prop.rooms?.reduce(
+            (sum, r) => sum + (r.beds?.filter((b) => !b.isOccupied).length || 0),
+            0
+          ) || 0;
+        if (collectionFilter === 'featured' && !prop.isFeatured) return false;
+        if (collectionFilter === 'budget' && (prop.pricing?.startingPrice || 0) > 7500) return false;
+        if (collectionFilter === 'top-rated' && (prop.rating || 0) < 4.8) return false;
+        if (collectionFilter === 'available' && vacantCount === 0) return false;
+        if (collectionFilter === 'occupied' && vacantCount > 0) return false;
+
         // Selected Amenities
         if (selectedAmenities.length > 0) {
           const propAmenities = prop.amenities || [];
@@ -144,7 +195,13 @@ export default function PropertyList() {
         if (sortBy === 'rating') {
           return (b.rating || 0) - (a.rating || 0);
         }
-        return 0; // recommended
+        if (sortBy === 'popular') {
+          return (b.reviewCount || 0) - (a.reviewCount || 0);
+        }
+        if (sortBy === 'recent') {
+          return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+        }
+        return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
       });
   }, [
     properties,
@@ -155,6 +212,7 @@ export default function PropertyList() {
     selectedSharing,
     maxPrice,
     onlyVirtualTour,
+    collectionFilter,
     selectedAmenities,
     sortBy,
   ]);
@@ -193,8 +251,10 @@ export default function PropertyList() {
               onChange={(e) => setSortBy(e.target.value)}
               className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 font-medium"
             >
-              <option value="recommended">Recommended</option>
-              <option value="price_asc">Price: Low to High</option>
+              <option value="recommended">Featured & Recommended</option>
+              <option value="popular">Most Popular</option>
+              <option value="recent">Recently Added</option>
+              <option value="price_asc">Budget: Low to High</option>
               <option value="price_desc">Price: High to Low</option>
               <option value="rating">Highest Rated</option>
             </select>
@@ -259,6 +319,29 @@ export default function PropertyList() {
                 </option>
               ))}
             </select>
+          </div>
+
+          {/* Property Type */}
+          <div>
+            <label className="block text-xs font-bold uppercase text-slate-600 mb-2">
+              Property Type
+            </label>
+            <div className="grid grid-cols-2 gap-1.5">
+              {PROPERTY_TYPES.map((pt) => (
+                <button
+                  key={pt}
+                  type="button"
+                  onClick={() => setSelectedPropertyType(pt)}
+                  className={`py-1.5 px-2 rounded-lg text-xs font-semibold border transition-all ${
+                    selectedPropertyType === pt
+                      ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {pt}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Gender Preference */}
@@ -355,13 +438,44 @@ export default function PropertyList() {
 
         {/* Listings Grid */}
         <main className="lg:col-span-3 space-y-5">
+          {/* Quick Collection Pills */}
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: 'all', label: 'All Stays' },
+              { id: 'featured', label: 'Featured' },
+              { id: 'budget', label: 'Budget Friendly (≤₹7.5k)' },
+              { id: 'top-rated', label: 'Highly Rated (4.8+)' },
+              { id: 'available', label: 'Available Beds' },
+              { id: 'occupied', label: 'Fully Occupied' },
+            ].map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setCollectionFilter(pill.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                  collectionFilter === pill.id
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>
               Showing <strong className="text-slate-800">{filteredProperties.length}</strong> stays matching your criteria
             </span>
           </div>
 
-          {filteredProperties.length === 0 ? (
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {[1, 2, 3, 4].map((idx) => (
+                <div key={idx} className="h-80 rounded-2xl bg-slate-200 animate-pulse" />
+              ))}
+            </div>
+          ) : filteredProperties.length === 0 ? (
             <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
               <Building className="w-12 h-12 text-slate-300 mx-auto mb-3" />
               <h3 className="text-lg font-bold text-slate-800 mb-1">No stays matched your criteria</h3>
@@ -378,12 +492,48 @@ export default function PropertyList() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {filteredProperties.map((property) => (
-                <PropertyCard key={property._id || property.id} property={property} />
+                <PropertyCard
+                  key={property._id || property.id}
+                  property={property}
+                  isCompared={compareList.some((c) => (c._id || c.id) === (property._id || property.id))}
+                  onToggleCompare={toggleCompare}
+                />
               ))}
             </div>
           )}
         </main>
       </div>
+
+      {/* Floating Compare Tray */}
+      {compareList.length > 0 && (
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-4 text-xs">
+          <div className="flex items-center gap-2">
+            <Scale className="w-4 h-4 text-brand-400" />
+            <span>
+              <strong>{compareList.length}</strong>/3 properties selected
+            </span>
+          </div>
+          <button
+            onClick={() => setIsCompareOpen(true)}
+            className="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 font-bold"
+          >
+            Compare Now
+          </button>
+          <button
+            onClick={() => setCompareList([])}
+            className="text-slate-400 hover:text-white font-semibold"
+          >
+            Clear
+          </button>
+        </div>
+      )}
+
+      <PropertyCompareModal
+        properties={compareList}
+        isOpen={isCompareOpen}
+        onClose={() => setIsCompareOpen(false)}
+        onRemove={(pid) => setCompareList((prev) => prev.filter((item) => (item._id || item.id) !== pid))}
+      />
     </div>
   );
 }

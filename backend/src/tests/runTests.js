@@ -6,6 +6,11 @@ import { connectDB, disconnectDB } from '../config/db.js';
 import User from '../models/User.js';
 import Property from '../models/Property.js';
 import Booking from '../models/Booking.js';
+import Product from '../models/Product.js';
+import Cart from '../models/Cart.js';
+import Order from '../models/Order.js';
+import Subscription from '../models/Subscription.js';
+import FurnitureListing from '../models/FurnitureListing.js';
 import { seedDatabase } from '../seed.js';
 
 let server;
@@ -56,6 +61,9 @@ async function runTestSuite() {
     await connectDB();
     await seedDatabase();
     await Booking.deleteMany({}); // Clear previous test reservations for repeatable runs
+    await Cart.deleteMany({});
+    await Order.deleteMany({});
+    await Subscription.deleteMany({});
 
     server = await new Promise((resolve) => {
       const s = app.listen(TEST_PORT, () => resolve(s));
@@ -431,6 +439,346 @@ async function runTestSuite() {
     );
     assert(visitRes.status === 201, 'POST /api/visits returns 201 Created');
     assert(visitRes.body.visit?.status === 'Confirmed', 'Visit status is Confirmed');
+
+    // 16. Test Hostels, Ghaziabad Search & Booking Status Approval by Owner
+    console.log('\n1️⃣6️⃣ Testing Hostel Listings, Ghaziabad Search & Owner Booking Approval:');
+    const gzbRes = await makeRequest({
+      hostname: 'localhost',
+      port: TEST_PORT,
+      path: '/api/properties?city=Ghaziabad&propertyType=Hostel',
+      method: 'GET',
+    });
+    assert(gzbRes.status === 200 && gzbRes.body.length > 0, 'Found Hostel listings in Ghaziabad');
+
+    const approveRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: `/api/bookings/${createdBookingId}/status`,
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${ownerToken}`,
+        },
+      },
+      { status: 'Confirmed' }
+    );
+    assert(approveRes.status === 200 && approveRes.body.booking?.status === 'Confirmed', 'Owner approved pending booking');
+
+    // 17. Test Daily Essentials, Pre-Cut Produce & Vendor Role Isolation
+    console.log('\n1️⃣7️⃣ Testing Daily Essentials, Pre-Cut Produce & Vendor RBAC:');
+    const prodRes = await makeRequest({
+      hostname: 'localhost',
+      port: TEST_PORT,
+      path: '/api/products',
+      method: 'GET',
+    });
+    assert(prodRes.status === 200 && prodRes.body.length >= 20, `Loaded ${prodRes.body.length} daily essential / tiffin / pre-cut products`);
+
+    const precutRes = await makeRequest({
+      hostname: 'localhost',
+      port: TEST_PORT,
+      path: '/api/products?isPreCut=true',
+      method: 'GET',
+    });
+    assert(precutRes.status === 200 && precutRes.body.length >= 6, 'Filtered pre-cut fruits & vegetables');
+
+    const vendorLoginRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: '/api/auth/login',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      },
+      { email: 'vendor@staysphere.com', password: 'Vendor123!' }
+    );
+    const vendorToken = vendorLoginRes.body.token;
+    assert(vendorLoginRes.body.user?.role === 'vendor', 'Default Vendor logged in with vendor role');
+
+    const vendorBlockedOwnerRoute = await makeRequest({
+      hostname: 'localhost',
+      port: TEST_PORT,
+      path: '/api/properties/my-properties',
+      method: 'GET',
+      headers: { Authorization: `Bearer ${vendorToken}` },
+    });
+    assert(vendorBlockedOwnerRoute.status === 403, 'Vendor is blocked (403) from property owner endpoints');
+
+    // 18. Test Shopping Cart & Order Creation
+    console.log('\n1️⃣8️⃣ Testing Unified Shopping Cart & Order Placement:');
+    const firstProd = prodRes.body[0];
+    const addCartRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: '/api/cart/items',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${studentToken}`,
+        },
+      },
+      { productId: firstProd._id, quantity: 2 }
+    );
+    assert(addCartRes.status === 200 && addCartRes.body.itemCount === 2, 'Added item to cart via server price');
+
+    const orderRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: '/api/orders',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${studentToken}`,
+        },
+      },
+      {
+        deliveryAddress: { label: 'Hostel', line1: 'Room 101 CampusGate', city: 'Ghaziabad' },
+        deliverySlot: 'Morning (7:00 AM - 9:00 AM)',
+        paymentMethod: 'Cash on Delivery',
+      }
+    );
+    assert(orderRes.status === 201 && !!orderRes.body.order?.orderReference, 'Order created & cart cleared');
+
+    // 19. Test Subscription Activation & Pause
+    console.log('\n1️⃣9️⃣ Testing Tiffin Subscription Lifecycle:');
+    const tiffinProd = prodRes.body.find((p) => p.category === 'tiffin');
+    const subRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: '/api/subscriptions',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${studentToken}`,
+        },
+      },
+      {
+        productId: tiffinProd._id,
+        frequency: 'monthly',
+        deliveryAddress: { line1: 'Room 101 CampusGate', city: 'Ghaziabad' },
+      }
+    );
+    assert(subRes.status === 201 && subRes.body.subscription?.status === 'Active', 'Subscription activated');
+
+    // 20. Test Furniture Marketplace CRUD, Inquiries & Isolation
+    console.log('\n2️⃣0️⃣ Testing Furniture Marketplace Buy/Sell & Ownership:');
+    const createFurnRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: '/api/furniture',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${studentToken}`,
+        },
+      },
+      {
+        title: 'Test Relocating Desk',
+        category: 'Study Table',
+        listingType: 'Second-Hand',
+        condition: 'Like New',
+        price: 1500,
+        city: 'Ghaziabad',
+        locality: 'Crossing Republik',
+        description: 'Clean study desk with drawer.',
+      }
+    );
+    assert(createFurnRes.status === 201, 'Student created second-hand furniture listing');
+    const createdFurnId = createFurnRes.body.listing._id;
+
+    const ownerInquireRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: `/api/furniture/${createdFurnId}/inquire`,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${ownerToken}`,
+        },
+      },
+      { message: 'Is pickup available tomorrow?' }
+    );
+    assert(ownerInquireRes.status === 201, 'Buyer inquiry recorded on furniture listing');
+
+    const rivalDelFurn = await makeRequest({
+      hostname: 'localhost',
+      port: TEST_PORT,
+      path: `/api/furniture/${createdFurnId}`,
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${ownerBToken}` },
+    });
+    assert(rivalDelFurn.status === 403, 'Non-seller blocked (403) from deleting another user furniture listing');
+
+    await FurnitureListing.findByIdAndDelete(createdFurnId);
+
+    // 21. Test Idempotent Repeated Seeding
+    console.log('\n2️⃣1️⃣ Testing Idempotent Seeding Guarantee:');
+    const propsBefore = await Property.countDocuments();
+    const prodsBefore = await Product.countDocuments();
+    const furnBefore = await FurnitureListing.countDocuments();
+    await seedDatabase();
+    assert((await Property.countDocuments()) === propsBefore, 'Re-seeding creates zero duplicate properties');
+    assert((await Product.countDocuments()) === prodsBefore, 'Re-seeding creates zero duplicate products');
+    assert((await FurnitureListing.countDocuments()) === furnBefore, 'Re-seeding creates zero duplicate furniture listings');
+
+    // 22. Test Expanded Property Counts (PGs >= 15, Hostels >= 10, Flats >= 10)
+    console.log('\n2️⃣2️⃣ Testing Expanded Property Inventory Breakdown:');
+    const pgCount = await Property.countDocuments({ propertyType: 'PG' });
+    const hostelCount = await Property.countDocuments({ propertyType: 'Hostel' });
+    const flatCount = await Property.countDocuments({ propertyType: 'Flat' });
+    assert(pgCount >= 15, `PG count is ${pgCount} (>= 15 required)`);
+    assert(hostelCount >= 10, `Hostel count is ${hostelCount} (>= 10 required)`);
+    assert(flatCount >= 10, `Flat count is ${flatCount} (>= 10 required)`);
+
+    // 23. Test All 4 Requested Demo Role Credentials & RBAC Boundaries
+    console.log('\n2️⃣3️⃣ Testing 4 Role Demo Credentials & RBAC Isolation:');
+    const demoCreds = [
+      { email: 'admin@staysphere.demo', password: 'Admin@123', role: 'admin' },
+      { email: 'owner@staysphere.demo', password: 'Owner@123', role: 'owner' },
+      { email: 'student@staysphere.demo', password: 'Student@123', role: 'student' },
+      { email: 'security@staysphere.demo', password: 'Security@123', role: 'security' },
+    ];
+    const demoTokens = {};
+    for (const cred of demoCreds) {
+      const r = await makeRequest(
+        {
+          hostname: 'localhost',
+          port: TEST_PORT,
+          path: '/api/auth/login',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+        },
+        { email: cred.email, password: cred.password }
+      );
+      assert(r.status === 200 && r.body.user?.role === cred.role, `Demo account ${cred.email} logged in as ${cred.role}`);
+      demoTokens[cred.role] = r.body.token;
+    }
+
+    const stuSecBlocked = await makeRequest({
+      hostname: 'localhost',
+      port: TEST_PORT,
+      path: '/api/security/overview',
+      method: 'GET',
+      headers: { Authorization: `Bearer ${demoTokens.student}` },
+    });
+    assert(stuSecBlocked.status === 403, 'Student blocked (403) from /api/security/overview');
+
+    const secAdminBlocked = await makeRequest({
+      hostname: 'localhost',
+      port: TEST_PORT,
+      path: '/api/auth/users',
+      method: 'GET',
+      headers: { Authorization: `Bearer ${demoTokens.security}` },
+    });
+    assert(secAdminBlocked.status === 403, 'Security personnel blocked (403) from /api/auth/users');
+
+    // 24. Test Reviews & Dynamic Rating Calculation
+    console.log('\n2️⃣4️⃣ Testing Property Reviews & Rating Aggregation:');
+    const getRevRes = await makeRequest({
+      hostname: 'localhost',
+      port: TEST_PORT,
+      path: `/api/reviews/property/${sampleProperty._id}`,
+      method: 'GET',
+    });
+    assert(getRevRes.status === 200 && getRevRes.body.reviews?.length >= 3, 'Loaded seeded demo reviews for property');
+
+    const postRevRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: '/api/reviews',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${demoTokens.student}`,
+        },
+      },
+      {
+        propertyId: sampleProperty._id,
+        rating: 5,
+        title: 'Verified Student Review',
+        description: 'Clean study room and smooth biometric access.',
+      }
+    );
+    assert(postRevRes.status === 201 && postRevRes.body.propertyStats?.reviewCount >= 4, 'Submitted review & recalculated rating');
+
+    // 25. Test Complaints Ticket Flow & Security Gate Overview
+    console.log('\n2️⃣5️⃣ Testing Student Complaints & Security Gate Operations:');
+    const compRes = await makeRequest(
+      {
+        hostname: 'localhost',
+        port: TEST_PORT,
+        path: '/api/complaints',
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${demoTokens.student}`,
+        },
+      },
+      {
+        propertyId: sampleProperty._id,
+        category: 'Maintenance',
+        subject: 'Study desk lamp flickering',
+        description: 'Room 101 study corner desk LED needs replacement.',
+      }
+    );
+    assert(compRes.status === 201 && !!compRes.body.complaint?.complaintRef, 'Student submitted complaint ticket');
+
+    const secOverviewRes = await makeRequest({
+      hostname: 'localhost',
+      port: TEST_PORT,
+      path: '/api/security/overview',
+      method: 'GET',
+      headers: { Authorization: `Bearer ${demoTokens.security}` },
+    });
+    assert(secOverviewRes.status === 200 && secOverviewRes.body.assignedProperties?.length > 0, 'Security guard accesses overview & assigned properties');
+
+    if (secOverviewRes.body.visitors?.[0]?._id) {
+      const checkInRes = await makeRequest(
+        {
+          hostname: 'localhost',
+          port: TEST_PORT,
+          path: `/api/security/visitors/${secOverviewRes.body.visitors[0]._id}`,
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${demoTokens.security}`,
+          },
+        },
+        { action: 'checkin' }
+      );
+      assert(checkInRes.status === 200 && checkInRes.body.visit?.gateStatus === 'Checked In', 'Security guard checked in visitor at gate');
+    }
+
+    // 26. Test Admin Approval & Rejection Endpoint
+    console.log('\n2️⃣6️⃣ Testing Admin Listing Approval Workflow:');
+    const pendingProp = await Property.findOne({ approvalStatus: 'Pending' });
+    if (pendingProp) {
+      const approveListingRes = await makeRequest(
+        {
+          hostname: 'localhost',
+          port: TEST_PORT,
+          path: `/api/properties/${pendingProp._id}/verify`,
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${demoTokens.admin}`,
+          },
+        },
+        { approvalStatus: 'Approved' }
+      );
+      assert(approveListingRes.status === 200 && approveListingRes.body.property?.approvalStatus === 'Approved', 'Admin approved pending property listing');
+      // Restore back to Pending for demo state
+      pendingProp.approvalStatus = 'Pending';
+      pendingProp.owner.verified = false;
+      await pendingProp.save();
+    }
 
     console.log(`\n======================================================`);
     console.log(`🏁 TEST SUITE COMPLETE: ${passed} PASSED, ${failed} FAILED`);

@@ -158,10 +158,18 @@ export default function BookingModal({
               Ref: {bookingResult.bookingReference}
             </span>
             <h3 className="text-2xl font-bold text-slate-900 mt-2 mb-1">
-              Bed Successfully Reserved!
+              {bookingResult.status === 'Confirmed' ? 'Bed Successfully Reserved!' : 'Booking Request Submitted!'}
             </h3>
             <p className="text-xs text-slate-600 mb-5">
-              Congratulations! Your accommodation at <span className="font-semibold text-slate-800">{property.title}</span> has been confirmed.
+              {bookingResult.status === 'Confirmed' ? (
+                <>
+                  Congratulations! Your accommodation at <span className="font-semibold text-slate-800">{property.title}</span> has been confirmed.
+                </>
+              ) : (
+                <>
+                  Your bed at <span className="font-semibold text-slate-800">{property.title}</span> is temporarily held while the property owner reviews and approves your request.
+                </>
+              )}
             </p>
 
             {/* Voucher Card */}

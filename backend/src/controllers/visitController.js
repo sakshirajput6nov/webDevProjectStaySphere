@@ -115,3 +115,43 @@ export const cancelVisit = async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 };
+
+// @desc    Update visit status (Confirmed / Completed / Cancelled) by Owner or Admin
+// @route   PATCH /api/visits/:id/status
+export const updateVisitStatus = async (req, res) => {
+  try {
+    const { status } = req.body;
+    if (!['Confirmed', 'Completed', 'Cancelled'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid visit status.' });
+    }
+
+    const visit = await Visit.findById(req.params.id);
+    if (!visit) {
+      return res.status(404).json({ success: false, message: 'Visit not found' });
+    }
+
+    if (req.user.role === 'owner') {
+      const property = await Property.findById(visit.propertyId);
+      if (
+        !property ||
+        (property.owner?.userId && property.owner.userId.toString() !== req.user._id.toString())
+      ) {
+        return res.status(403).json({
+          success: false,
+          message: 'Forbidden: You cannot update visits for another owner\'s property.',
+        });
+      }
+    }
+
+    visit.status = status;
+    await visit.save();
+
+    res.status(200).json({
+      success: true,
+      visit,
+      message: `Visit marked as ${status}.`,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};

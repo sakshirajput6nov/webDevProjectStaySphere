@@ -6,6 +6,14 @@ import authRoutes from './routes/authRoutes.js';
 import propertyRoutes from './routes/propertyRoutes.js';
 import bookingRoutes from './routes/bookingRoutes.js';
 import visitRoutes from './routes/visitRoutes.js';
+import productRoutes from './routes/productRoutes.js';
+import cartRoutes from './routes/cartRoutes.js';
+import orderRoutes from './routes/orderRoutes.js';
+import subscriptionRoutes from './routes/subscriptionRoutes.js';
+import furnitureRoutes from './routes/furnitureRoutes.js';
+import reviewRoutes from './routes/reviewRoutes.js';
+import complaintRoutes from './routes/complaintRoutes.js';
+import securityRoutes from './routes/securityRoutes.js';
 import { seedDatabase } from './seed.js';
 
 dotenv.config();
@@ -68,6 +76,14 @@ app.use('/api/auth', authRoutes);
 app.use('/api/properties', propertyRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/visits', visitRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/cart', cartRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/subscriptions', subscriptionRoutes);
+app.use('/api/furniture', furnitureRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/complaints', complaintRoutes);
+app.use('/api/security', securityRoutes);
 
 // Global Error Handler without exposing internal stack traces to clients
 app.use((err, req, res, next) => {
