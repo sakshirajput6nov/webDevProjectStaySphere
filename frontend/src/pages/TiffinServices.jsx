@@ -5,12 +5,14 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import ProductCard from '../components/ProductCard';
 import ProductDetailModal from '../components/ProductDetailModal';
+import ServiceOrdersPanel from '../components/ServiceOrdersPanel';
 
 export default function TiffinServices() {
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
   const [tiffins, setTiffins] = useState([]);
   const [dietFilter, setDietFilter] = useState('All');
+  const [mealFilter, setMealFilter] = useState('All');
   const [loading, setLoading] = useState(true);
   const [inspectProduct, setInspectProduct] = useState(null);
 
@@ -30,6 +32,7 @@ export default function TiffinServices() {
         setLoading(true);
         const params = { category: 'tiffin' };
         if (dietFilter !== 'All') params.dietaryType = dietFilter;
+        if (mealFilter !== 'All') params.mealType = mealFilter;
         const res = await api.get('/products', { params });
         setTiffins(Array.isArray(res.data) ? res.data : []);
       } catch {
@@ -39,7 +42,7 @@ export default function TiffinServices() {
       }
     };
     loadTiffins();
-  }, [dietFilter]);
+  }, [dietFilter, mealFilter]);
 
   const openSubscribe = (prod) => {
     if (!isAuthenticated) {
@@ -109,26 +112,60 @@ export default function TiffinServices() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-white/15 p-1.5 rounded-2xl text-xs font-bold">
-          {['All', 'Veg', 'Non-Veg'].map((diet) => (
-            <button
-              key={diet}
-              onClick={() => setDietFilter(diet)}
-              className={`px-3.5 py-2 rounded-xl transition-all ${
-                dietFilter === diet ? 'bg-white text-slate-900 shadow' : 'text-white hover:bg-white/10'
-              }`}
-            >
-              {diet}
-            </button>
-          ))}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="flex items-center gap-1.5 bg-white/15 p-1.5 rounded-2xl text-xs font-bold">
+            {['All', 'Breakfast', 'Lunch', 'Dinner'].map((meal) => (
+              <button
+                key={meal}
+                onClick={() => setMealFilter(meal)}
+                className={`px-3 py-2 rounded-xl transition-all ${
+                  mealFilter === meal ? 'bg-white text-slate-900 shadow' : 'text-white hover:bg-white/10'
+                }`}
+              >
+                {meal === 'All' ? 'All Meals' : meal}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1.5 bg-white/15 p-1.5 rounded-2xl text-xs font-bold">
+            {['All', 'Veg', 'Non-Veg'].map((diet) => (
+              <button
+                key={diet}
+                onClick={() => setDietFilter(diet)}
+                className={`px-3.5 py-2 rounded-xl transition-all ${
+                  dietFilter === diet ? 'bg-white text-slate-900 shadow' : 'text-white hover:bg-white/10'
+                }`}
+              >
+                {diet}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
+
+      <ServiceOrdersPanel showSubscriptions={true} title="My Meal Orders & Active Tiffin Subscriptions" />
 
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-80 rounded-2xl bg-slate-200 animate-pulse" />
           ))}
+        </div>
+      ) : tiffins.length === 0 ? (
+        <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 space-y-3">
+          <Utensils className="w-10 h-10 text-slate-300 mx-auto" />
+          <h3 className="text-base font-bold text-slate-800">No meal plans match these filters</h3>
+          <p className="text-xs text-slate-500">Try selecting All Meals or switching dietary preferences.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setDietFilter('All');
+              setMealFilter('All');
+            }}
+            className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold"
+          >
+            Reset Filters
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

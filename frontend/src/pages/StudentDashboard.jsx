@@ -240,12 +240,21 @@ export default function StudentDashboard() {
     localStorage.setItem('staysphere_visits', JSON.stringify(updated));
   };
 
+  const [removingSavedId, setRemovingSavedId] = useState(null);
+  const [savedError, setSavedError] = useState('');
+
   const removeSavedProperty = async (propId) => {
+    setSavedError('');
+    setRemovingSavedId(propId);
     try {
       await api.post(`/auth/saved-properties/${propId}`);
-      setSavedProperties((prev) => prev.filter((p) => p._id !== propId && p.id !== propId));
+      setSavedProperties((prev) =>
+        prev.filter((p) => String(p._id) !== String(propId) && String(p.id) !== String(propId))
+      );
     } catch (err) {
-      console.error('Failed to remove saved property', err);
+      setSavedError(err.response?.data?.message || 'Failed to remove saved property.');
+    } finally {
+      setRemovingSavedId(null);
     }
   };
 
@@ -655,6 +664,14 @@ export default function StudentDashboard() {
       {/* Tab 3: Saved Properties */}
       {activeTab === 'saved' && (
         <div className="space-y-4">
+          {savedError && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center justify-between gap-2">
+              <span>{savedError}</span>
+              <button onClick={() => setSavedError('')} className="font-bold hover:underline">
+                Dismiss
+              </button>
+            </div>
+          )}
           {savedProperties.length === 0 ? (
             <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
               <Heart className="w-12 h-12 text-slate-300 mx-auto mb-3" />
@@ -671,80 +688,90 @@ export default function StudentDashboard() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {savedProperties.map((prop) => (
-                <div
-                  key={prop._id || prop.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => navigate(`/properties/${prop._id || prop.id}`)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      navigate(`/properties/${prop._id || prop.id}`);
-                    }
-                  }}
-                  aria-label={`Open saved property ${prop.title}`}
-                  className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-0.5 hover:border-brand-300 transition-all flex flex-col justify-between cursor-pointer group"
-                >
-                  <div className="relative h-44 bg-slate-900">
-                    <img
-                      src={prop.images?.[0] || getPropertyFallbackImage(prop)}
-                      alt={prop.title}
-                      onError={(e) => {
-                        e.currentTarget.src = getPropertyFallbackImage(prop);
-                      }}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-3 left-3 flex gap-2">
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/90 text-slate-800 backdrop-blur-sm">
-                        {prop.propertyType}
-                      </span>
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-purple-600 text-white">
-                        {prop.genderPreference}
-                      </span>
-                    </div>
-                    {prop.virtualTour?.panoramaUrl && (
-                      <span className="absolute bottom-3 left-3 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white flex items-center gap-1">
-                        <Compass className="w-3 h-3" />
-                        360° Tour
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeSavedProperty(prop._id || prop.id);
-                      }}
-                      className="absolute top-3 right-3 p-1.5 rounded-full bg-white/90 text-red-500 hover:bg-white transition-colors"
-                      title="Remove from saved"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <div className="p-4 flex-1 flex flex-col justify-between">
-                    <div>
-                      <h4 className="font-bold text-sm text-slate-900 line-clamp-1 group-hover:text-brand-600 transition-colors">{prop.title}</h4>
-                      <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
-                        <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{prop.address?.city}, {prop.address?.landmark || prop.address?.street}</span>
-                      </p>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <div>
-                        <span className="text-[10px] text-slate-400 block font-semibold">Starts from</span>
-                        <span className="text-sm font-extrabold text-slate-900">
-                          ₹{prop.pricing?.startingPrice?.toLocaleString('en-IN')}/mo
+              {savedProperties.map((prop) => {
+                const propKey = prop._id || prop.id;
+                const isRemoving = String(removingSavedId) === String(propKey);
+                return (
+                  <div
+                    key={propKey}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => navigate(`/properties/${propKey}`)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        navigate(`/properties/${propKey}`);
+                      }
+                    }}
+                    aria-label={`Open saved property ${prop.title}`}
+                    className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-0.5 hover:border-brand-300 transition-all flex flex-col justify-between cursor-pointer group"
+                  >
+                    <div className="relative h-44 bg-slate-900">
+                      <img
+                        src={prop.images?.[0] || getPropertyFallbackImage(prop)}
+                        alt={prop.title}
+                        onError={(e) => {
+                          e.currentTarget.src = getPropertyFallbackImage(prop);
+                        }}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute top-3 left-3 flex gap-2">
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/90 text-slate-800 backdrop-blur-sm">
+                          {prop.propertyType}
+                        </span>
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-purple-600 text-white">
+                          {prop.genderPreference}
                         </span>
                       </div>
-                      <span className="px-3 py-1.5 bg-brand-600 group-hover:bg-brand-700 text-white text-xs font-bold rounded-xl transition-colors">
-                        View Stay
-                      </span>
+                      {prop.virtualTour?.panoramaUrl && (
+                        <span className="absolute bottom-3 left-3 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white flex items-center gap-1">
+                          <Compass className="w-3 h-3" />
+                          360° Tour
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        disabled={isRemoving}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeSavedProperty(propKey);
+                        }}
+                        className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/95 text-red-600 hover:bg-red-50 border border-red-200 text-[10px] font-bold flex items-center gap-1 shadow transition-colors disabled:opacity-50"
+                        title="Remove from saved"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>{isRemoving ? 'Removing...' : 'Remove'}</span>
+                      </button>
+                    </div>
+
+                    <div className="p-4 flex-1 flex flex-col justify-between">
+                      <div>
+                        <h4 className="font-bold text-sm text-slate-900 line-clamp-1 group-hover:text-brand-600 transition-colors">
+                          {prop.title}
+                        </h4>
+                        <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
+                          <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                          <span>
+                            {prop.address?.city}, {prop.address?.landmark || prop.address?.street}
+                          </span>
+                        </p>
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                          <span className="text-[10px] text-slate-400 block font-semibold">Monthly Rent</span>
+                          <span className="text-sm font-extrabold text-slate-900">
+                            ₹{(prop.pricing?.startingPrice || 0).toLocaleString('en-IN')}/mo
+                          </span>
+                        </div>
+                        <span className="px-3 py-1.5 bg-brand-600 group-hover:bg-brand-700 text-white text-xs font-bold rounded-xl transition-colors">
+                          View Details
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

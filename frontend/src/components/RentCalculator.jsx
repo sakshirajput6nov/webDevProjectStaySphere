@@ -68,9 +68,9 @@ export default function RentCalculator({
   };
 
   return (
-    <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-      {/* Header */}
-      <div className="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:max-h-[calc(100vh-12.5rem)] overflow-hidden">
+      {/* Pinned Header */}
+      <div className="flex items-center justify-between p-5 pb-4 border-b border-slate-100 flex-shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
             <Calculator className="w-5 h-5" />
@@ -81,13 +81,14 @@ export default function RentCalculator({
           </div>
         </div>
         {selectedBed && (
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
             {selectedRoom?.roomNumber} - {selectedBed?.bedNumber}
           </span>
         )}
       </div>
 
-      <div className="space-y-5">
+      {/* Independently Scrollable Options & Breakdown Content (desktop) */}
+      <div className="p-5 space-y-5 lg:flex-1 lg:min-h-0 lg:overflow-y-auto overscroll-contain">
         {/* Step 1: Tenure Selection */}
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
@@ -146,7 +147,7 @@ export default function RentCalculator({
                       <span className="text-[11px] text-slate-500">{plan.description}</span>
                     </div>
                   </div>
-                  <span className="font-bold">
+                  <span className="font-bold whitespace-nowrap ml-2">
                     {plan.price === 0 ? 'Free / Included' : `+₹${plan.price.toLocaleString('en-IN')}/mo`}
                   </span>
                 </label>
@@ -175,13 +176,13 @@ export default function RentCalculator({
                   />
                   <span className="font-medium text-slate-700">{item.label}</span>
                 </div>
-                <span className="text-slate-600 font-semibold">+₹{item.price}/mo</span>
+                <span className="text-slate-600 font-semibold">+₹{item.price.toLocaleString('en-IN')}/mo</span>
               </label>
             ))}
           </div>
         </div>
 
-        {/* Step 4: Real-time Calculation Summary Box */}
+        {/* Step 4: Real-time Line Item Breakdown */}
         <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-xs">
           <div className="flex justify-between text-slate-600">
             <span>Base Room Rent:</span>
@@ -209,13 +210,7 @@ export default function RentCalculator({
             </div>
           )}
 
-          <div className="pt-2 border-t border-slate-200 flex justify-between font-bold text-sm text-slate-900">
-            <span>Net Monthly Rent:</span>
-            <span className="text-brand-600">₹{totalMonthlyRent.toLocaleString('en-IN')}/mo</span>
-          </div>
-
-          {/* Move-in One-time Charges */}
-          <div className="pt-2 border-t border-dashed border-slate-200 space-y-1 text-slate-500">
+          <div className="pt-2 border-t border-slate-200 space-y-1 text-slate-500">
             <div className="flex justify-between">
               <span>Security Deposit (Refundable):</span>
               <span>₹{securityDeposit.toLocaleString('en-IN')}</span>
@@ -225,21 +220,28 @@ export default function RentCalculator({
               <span>₹{maintenanceFee.toLocaleString('en-IN')}</span>
             </div>
           </div>
+        </div>
+      </div>
 
-          <div className="pt-3 border-t-2 border-slate-300 flex justify-between items-baseline font-extrabold text-slate-900">
-            <div>
-              <span className="text-sm block">Total Due at Move-in</span>
-              <span className="text-[10px] text-slate-500 font-normal">
-                (Rent + Refundable Deposit + Maintenance)
-              </span>
-            </div>
-            <span className="text-lg text-emerald-600">
-              ₹{totalMoveInCost.toLocaleString('en-IN')}
-            </span>
-          </div>
+      {/* Pinned Pricing Summary & Action Footer */}
+      <div className="p-5 pt-4 border-t border-slate-200 bg-slate-50/80 flex-shrink-0 space-y-3">
+        <div className="flex items-center justify-between text-xs font-bold text-slate-800">
+          <span>Net Monthly Rent:</span>
+          <span className="text-sm text-brand-600">₹{totalMonthlyRent.toLocaleString('en-IN')}/mo</span>
         </div>
 
-        {/* Action Button */}
+        <div className="flex justify-between items-baseline font-extrabold text-slate-900">
+          <div>
+            <span className="text-sm block">Total Due at Move-in</span>
+            <span className="text-[10px] text-slate-500 font-normal">
+              (Rent + Refundable Deposit + Maintenance)
+            </span>
+          </div>
+          <span className="text-lg text-emerald-600">
+            ₹{totalMoveInCost.toLocaleString('en-IN')}
+          </span>
+        </div>
+
         <button
           type="button"
           onClick={() => {

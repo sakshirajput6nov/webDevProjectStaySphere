@@ -19,7 +19,6 @@ import Register from './pages/Register';
 import StudentDashboard from './pages/StudentDashboard';
 import OwnerDashboard from './pages/OwnerDashboard';
 import VendorDashboard from './pages/VendorDashboard';
-import SecurityDashboard from './pages/SecurityDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import NotFound from './pages/NotFound';
 
@@ -64,14 +63,6 @@ export default function App() {
                   element={
                     <ProtectedRoute allowedRoles={['vendor', 'admin']}>
                       <VendorDashboard />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/security/dashboard"
-                  element={
-                    <ProtectedRoute allowedRoles={['security', 'admin']}>
-                      <SecurityDashboard />
                     </ProtectedRoute>
                   }
                 />

@@ -38,7 +38,6 @@ export default function Navbar() {
     if (role === 'admin') return '/admin/dashboard';
     if (role === 'owner') return '/owner/dashboard';
     if (role === 'vendor') return '/vendor/dashboard';
-    if (role === 'security') return '/security/dashboard';
     return '/dashboard';
   };
 
@@ -140,8 +139,6 @@ export default function Navbar() {
                   ? 'Owner'
                   : role === 'vendor'
                   ? 'Vendor'
-                  : role === 'security'
-                  ? 'Security'
                   : 'Dashboard'}
               </Link>
             )}

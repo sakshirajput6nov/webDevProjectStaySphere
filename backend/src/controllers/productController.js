@@ -9,18 +9,23 @@ const findProductByIdOrSlug = async (idOrSlug) => {
   return await Product.findOne({ id: idOrSlug });
 };
 
-// @desc    List products with category, pre-cut, dietary, city, and search filters (Public)
+// @desc    List products with category, pre-cut, dietary, mealType, city, and search filters (Public)
 // @route   GET /api/products
 export const getProducts = async (req, res) => {
   try {
-    const { category, dietaryType, isPreCut, city, q, availableOnly } = req.query;
-    const filter = {};
+    const { category, dietaryType, mealType, isPreCut, city, q, availableOnly } = req.query;
+    const filter = {
+      name: { $exists: true, $ne: '' },
+      image: { $exists: true, $ne: '' },
+    };
 
     if (category && category !== 'all' && category !== 'All') {
       if (category === 'pre-cut') {
         filter.category = { $in: ['pre-cut-fruits', 'pre-cut-vegetables'] };
       } else if (category === 'daily-essentials') {
-        filter.category = { $in: ['dairy', 'fruits', 'vegetables'] };
+        filter.category = {
+          $in: ['dairy', 'fruits', 'vegetables', 'groceries', 'toiletries', 'stationery', 'household'],
+        };
       } else {
         filter.category = category;
       }
@@ -28,6 +33,7 @@ export const getProducts = async (req, res) => {
 
     if (isPreCut === 'true') filter.isPreCut = true;
     if (dietaryType && dietaryType !== 'All') filter.dietaryType = dietaryType;
+    if (mealType && mealType !== 'All') filter.mealTypes = mealType;
     if (city && city !== 'All Cities' && city !== 'All') {
       filter.city = { $in: [city, 'All Cities'] };
     }

@@ -37,27 +37,6 @@ const visitSchema = new mongoose.Schema(
       type: String,
       default: 'Property Inspection & Room Tour',
     },
-    idProofType: {
-      type: String,
-      default: 'College / Govt ID',
-    },
-    verificationStatus: {
-      type: String,
-      enum: ['Pending', 'Verified', 'Rejected'],
-      default: 'Pending',
-    },
-    gateStatus: {
-      type: String,
-      enum: ['Expected', 'Checked In', 'Checked Out', 'Cancelled'],
-      default: 'Expected',
-    },
-    checkInTime: Date,
-    checkOutTime: Date,
-    verifiedBy: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-    },
-    securityNote: String,
     status: {
       type: String,
       enum: ['Confirmed', 'Completed', 'Cancelled'],

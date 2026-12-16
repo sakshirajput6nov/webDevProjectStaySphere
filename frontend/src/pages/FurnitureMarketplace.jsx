@@ -40,6 +40,7 @@ export default function FurnitureMarketplace() {
   const [sellType, setSellType] = useState('Second-Hand');
   const [sellCondition, setSellCondition] = useState('Like New');
   const [price, setPrice] = useState('');
+  const [securityDeposit, setSecurityDeposit] = useState('');
   const [sellCity, setSellCity] = useState('Ghaziabad');
   const [locality, setLocality] = useState('');
   const [description, setDescription] = useState('');
@@ -111,6 +112,8 @@ export default function FurnitureMarketplace() {
         listingType: sellType,
         condition: sellCondition,
         price: Number(price),
+        rentPerMonth: sellType === 'Rent' ? Number(price) : undefined,
+        securityDeposit: sellType === 'Rent' && securityDeposit ? Number(securityDeposit) : undefined,
         city: sellCity,
         locality,
         description,
@@ -122,6 +125,7 @@ export default function FurnitureMarketplace() {
         setShowSellModal(false);
         setTitle('');
         setPrice('');
+        setSecurityDeposit('');
         setLocality('');
         setDescription('');
         setImageUrlsText('');
@@ -187,9 +191,10 @@ export default function FurnitureMarketplace() {
             onChange={(e) => setListingType(e.target.value)}
             className="px-3 py-2 rounded-xl border border-slate-300 font-semibold"
           >
-            <option value="All">New & Second-Hand</option>
-            <option value="Second-Hand">Second-Hand</option>
-            <option value="New">Brand New</option>
+            <option value="All">Buy & Rent Options</option>
+            <option value="Second-Hand">Second-Hand (Buy)</option>
+            <option value="New">Brand New (Buy)</option>
+            <option value="Rent">Monthly Rental (Rent)</option>
           </select>
 
           <select
@@ -266,17 +271,22 @@ export default function FurnitureMarketplace() {
                     src={item.images?.[0]}
                     alt={item.title}
                     loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.src = '/images/accommodation/bedroom.jpg';
+                    }}
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute top-3 left-3 flex gap-1.5">
                     <span
                       className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow ${
-                        item.listingType === 'New'
+                        item.listingType === 'Rent'
+                          ? 'bg-emerald-600 text-white'
+                          : item.listingType === 'New'
                           ? 'bg-brand-600 text-white'
                           : 'bg-amber-500 text-white'
                       }`}
                     >
-                      {item.listingType}
+                      {item.listingType === 'Rent' ? 'Monthly Rent' : item.listingType}
                     </span>
                     <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/95 text-slate-800 shadow">
                       {item.condition}
@@ -321,13 +331,20 @@ export default function FurnitureMarketplace() {
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                     <div>
                       <span className="text-lg font-extrabold text-slate-900">
-                        ₹{item.price?.toLocaleString('en-IN')}
+                        ₹{(item.listingType === 'Rent' ? item.rentPerMonth || item.price : item.price)?.toLocaleString('en-IN')}
+                        {item.listingType === 'Rent' && (
+                          <span className="text-xs font-semibold text-emerald-700">/mo</span>
+                        )}
                       </span>
-                      {item.originalPrice && (
+                      {item.listingType === 'Rent' && item.securityDeposit ? (
+                        <span className="block text-[10px] text-slate-500">
+                          Deposit: ₹{item.securityDeposit.toLocaleString('en-IN')}
+                        </span>
+                      ) : item.originalPrice ? (
                         <span className="ml-1.5 text-[11px] line-through text-slate-400">
                           ₹{item.originalPrice?.toLocaleString('en-IN')}
                         </span>
-                      )}
+                      ) : null}
                     </div>
 
                     <span className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-brand-600 group-hover:bg-brand-700 text-white font-bold transition-colors">
@@ -390,8 +407,9 @@ export default function FurnitureMarketplace() {
                     onChange={(e) => setSellType(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300"
                   >
-                    <option value="Second-Hand">Second-Hand</option>
-                    <option value="New">New</option>
+                    <option value="Second-Hand">Second-Hand (Sell)</option>
+                    <option value="New">New (Sell)</option>
+                    <option value="Rent">Monthly Rental (Rent Out)</option>
                   </select>
                 </div>
               </div>
@@ -411,17 +429,32 @@ export default function FurnitureMarketplace() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Selling Price (₹) *</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    {sellType === 'Rent' ? 'Monthly Rent (₹/mo) *' : 'Selling Price (₹) *'}
+                  </label>
                   <input
                     type="number"
                     required
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
-                    placeholder="1800"
+                    placeholder={sellType === 'Rent' ? '650' : '1800'}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300"
                   />
                 </div>
               </div>
+
+              {sellType === 'Rent' && (
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Refundable Deposit (₹, optional)</label>
+                  <input
+                    type="number"
+                    value={securityDeposit}
+                    onChange={(e) => setSecurityDeposit(e.target.value)}
+                    placeholder="1500"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                  />
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

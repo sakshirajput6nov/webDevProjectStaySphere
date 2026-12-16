@@ -168,11 +168,11 @@ const propertySchema = new mongoose.Schema(
     ],
     rating: {
       type: Number,
-      default: 4.8,
+      default: 0,
     },
     reviewCount: {
       type: Number,
-      default: 12,
+      default: 0,
     },
     owner: {
       userId: {

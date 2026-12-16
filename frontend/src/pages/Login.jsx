@@ -27,7 +27,6 @@ export default function Login() {
       if (res.user.role === 'admin') navigate('/admin/dashboard');
       else if (res.user.role === 'owner') navigate('/owner/dashboard');
       else if (res.user.role === 'vendor') navigate('/vendor/dashboard');
-      else if (res.user.role === 'security') navigate('/security/dashboard');
       else navigate(redirectPath);
     } else {
       setErrorMessage(res.error || 'Invalid email or password.');

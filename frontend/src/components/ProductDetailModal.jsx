@@ -61,12 +61,16 @@ export default function ProductDetailModal({ product, isOpen, onClose }) {
               <span className="px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 font-bold border border-brand-200">
                 {product.subCategory || product.category}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
-                {product.dietaryType}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
-                {product.vendor?.businessName || 'StaySphere Fresh'}
-              </span>
+              {product.dietaryType && product.dietaryType !== 'NA' && (
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+                  {product.dietaryType}
+                </span>
+              )}
+              {product.vendor?.businessName && (
+                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
+                  {product.vendor.businessName}
+                </span>
+              )}
             </div>
 
             {product.comboItems?.length > 0 && (
@@ -122,8 +126,8 @@ export default function ProductDetailModal({ product, isOpen, onClose }) {
                     className="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-semibold"
                   >
                     {packs.map((p, idx) => (
-                      <option key={p.label} value={idx}>
-                        {p.label} (₹{p.price})
+                      <option key={`${p.label || 'pack'}-${idx}`} value={idx}>
+                        {p.label || product.unit || 'Standard'} (₹{p.price})
                       </option>
                     ))}
                   </select>

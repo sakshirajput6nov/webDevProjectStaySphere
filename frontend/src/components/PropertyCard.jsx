@@ -11,11 +11,19 @@ import {
   ShieldCheck,
   Sparkles,
   ArrowRight,
-  Scale
+  Scale,
+  Heart
 } from 'lucide-react';
 import { getPropertyFallbackImage } from '../data/facilityAssets';
 
-export default function PropertyCard({ property, isCompared = false, onToggleCompare }) {
+export default function PropertyCard({
+  property,
+  isCompared = false,
+  onToggleCompare,
+  isSaved = false,
+  onToggleSave,
+  isSaveLoading = false,
+}) {
   const navigate = useNavigate();
   const detailPath = `/properties/${property._id || property.id}`;
 
@@ -102,6 +110,42 @@ export default function PropertyCard({ property, isCompared = false, onToggleCom
           </span>
           <span className="text-[10px] text-slate-500">/mo</span>
         </div>
+
+        {/* Save / Bookmark Heart Toggle */}
+        {onToggleSave && (
+          <button
+            type="button"
+            disabled={isSaveLoading}
+            aria-label={
+              isSaved
+                ? `Remove ${property.title} from saved properties`
+                : `Save ${property.title} to favorites`
+            }
+            aria-pressed={isSaved}
+            title={isSaved ? 'Remove from Saved' : 'Save Property'}
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              onToggleSave(property);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.stopPropagation();
+              }
+            }}
+            className={`absolute bottom-3 right-3 p-2 rounded-full border shadow-md backdrop-blur-md transition-all disabled:opacity-60 ${
+              isSaved
+                ? 'bg-red-500 text-white border-red-500 hover:bg-red-600'
+                : 'bg-white/95 text-slate-600 border-slate-200 hover:text-red-500 hover:border-red-200'
+            }`}
+          >
+            <Heart
+              className={`w-4 h-4 ${isSaved ? 'fill-white' : ''} ${
+                isSaveLoading ? 'animate-pulse' : ''
+              }`}
+            />
+          </button>
+        )}
       </div>
 
       {/* Body Details */}
@@ -111,8 +155,16 @@ export default function PropertyCard({ property, isCompared = false, onToggleCom
           <div className="flex items-center justify-between mb-1.5">
             <div className="flex items-center gap-1 text-xs">
               <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
-              <span className="font-bold text-slate-800">{property.rating || 4.8}</span>
-              <span className="text-slate-600">({property.reviewCount || 24} reviews)</span>
+              {property.reviewCount > 0 ? (
+                <>
+                  <span className="font-bold text-slate-800">{property.rating}</span>
+                  <span className="text-slate-600">
+                    ({property.reviewCount} {property.reviewCount === 1 ? 'review' : 'reviews'})
+                  </span>
+                </>
+              ) : (
+                <span className="font-semibold text-slate-500">New (0 reviews)</span>
+              )}
             </div>
 
             {/* Bed Vacancy Pill */}

@@ -42,7 +42,7 @@ const furnitureListingSchema = new mongoose.Schema(
     },
     listingType: {
       type: String,
-      enum: ['New', 'Second-Hand'],
+      enum: ['New', 'Second-Hand', 'Rent'],
       default: 'Second-Hand',
     },
     condition: {
@@ -56,6 +56,12 @@ const furnitureListingSchema = new mongoose.Schema(
       min: 0,
     },
     originalPrice: Number,
+    rentPerMonth: Number,
+    securityDeposit: Number,
+    minRentalMonths: {
+      type: Number,
+      default: 3,
+    },
     description: {
       type: String,
       required: true,

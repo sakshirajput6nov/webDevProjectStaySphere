@@ -19,40 +19,40 @@
 - **Project Objectives:**
   - Provide transparent discovery and individual bed booking for **PGs, Hostels, and Shared Flats** with **360° equirectangular virtual tours**.
   - Unify everyday essentials (**Tiffin Services, Daily Dairy, Fruits, Fresh Vegetables, Pre-Cut Produce, and Furniture Marketplace**) under a single account.
-  - Enforce strict role-based backend authorization across **Student/Tenant**, **Property Owner**, **Service Vendor**, **Security Personnel**, and **Administrator** workflows.
-- **Target Users:** College/university students, interns, young working professionals, PG/flat owners, local meal/produce vendors, and campus gate security staff.
+  - Enforce strict role-based backend authorization across **Student/Tenant**, **Property Owner**, **Service Vendor**, and **Administrator** workflows.
+- **Target Users:** College/university students, interns, young working professionals, PG/flat owners, and local meal/produce vendors.
 
 ---
 
 ## 2. Project Overview
 
-StaySphere bridges housing discovery and daily student living through one React frontend (`frontend/`) backed by a modular Express + MongoDB REST API (`backend/`). Visitors can publicly search properties across Indian student hubs (**Noida, Greater Noida, Ghaziabad, Delhi, Gurgaon, Bangalore, Pune, Hyderabad, Mumbai, Chennai**), inspect categorized photos and interactive Pannellum 360° room scenes, calculate move-in costs dynamically, and browse food, pre-cut produce, and furniture listings. Authenticated users manage bookings, scheduled physical visits, recurring subscriptions, shopping carts, complaints, and security gate operations from role-specific dashboards.
+StaySphere bridges housing discovery and daily student living through one React frontend (`frontend/`) backed by a modular Express + MongoDB REST API (`backend/`). Visitors can publicly search properties across Indian student hubs (**Noida, Greater Noida, Ghaziabad, Delhi, Gurgaon, Bangalore, Pune, Hyderabad, Mumbai, Chennai**), inspect categorized photos and interactive Pannellum 360° room scenes, calculate move-in costs dynamically, and browse food, pre-cut produce, and furniture listings. Authenticated users manage bookings, scheduled physical visits, saved stays, recurring subscriptions, shopping carts, and complaints from role-specific dashboards.
 
 ---
 
 ## 3. Key Features
 
 ### Implemented Features
-- **Accommodation Discovery & Filters (`/properties`):** Search by keyword, city, property type (`PG`, `Flat`, `Hostel`), gender preference, room sharing (`Single`, `Double`, `Triple`, `Dormitory`), maximum budget, amenities checklist, 360° tour availability, sorting (`Featured`, `Popular`, `Recent`, `Budget`, `Rating`), and quick chips (`Available Beds`, `Fully Occupied`).
+- **Accommodation Discovery & Filters (`/properties`):** Sticky, content-sized filter sidebar and independently scrollable listings grid with search by keyword, city, property type (`PG`, `Flat`, `Hostel`), gender preference, room sharing (`Single`, `Double`, `Triple`, `Dormitory`), maximum budget, amenities checklist, 360° tour availability, sorting (`Featured`, `Popular`, `Recent`, `Budget`, `Rating`), quick chips (`Available Beds`, `Fully Occupied`), and a heart-shaped **Save Property** toggle synchronized with the Student Dashboard.
 - **360° Virtual Property Tours:** Integrated Pannellum `2.5.6` equirectangular room viewer (`PannellumViewer.jsx`) using local panoramic assets (`/panoramas/*.jpg`) with multi-scene switching and clean fallbacks when a listing has photos only.
-- **Property Details & Reviews (`/properties/:id`):** Categorized gallery + fullscreen lightbox, visual facilities grid mapped to local assets (`/images/...`), room/individual bed availability selector (`BedAvailabilityGrid.jsx`), dynamic tenure/meal rent calculator (`RentCalculator.jsx`), house rules, and live resident reviews + rating aggregation (`Review.js`).
+- **Property Details & Genuine Reviews (`/properties/:id`):** Categorized gallery + fullscreen lightbox, visual facilities grid mapped to local assets (`/images/...`), room/individual bed availability selector (`BedAvailabilityGrid.jsx`), independently scrollable dynamic tenure/meal rent calculator (`RentCalculator.jsx`), house rules, and genuine user-submitted reviews with live rating aggregation (`Review.js`) showing verified-stay status only for users with confirmed bookings.
 - **Side-by-Side Comparison:** Compare up to 3 properties on rent, deposit, vacant beds, 360° tours, meals, and ratings (`PropertyCompareModal.jsx`).
 - **Bed Bookings & Visit Scheduling:** Overlapping-date bed booking prevention (`HTTP 409 Conflict`), server-side pricing validation, Owner accept/reject workflow, and physical property visit booking.
 - **Authentication & Security:** JWT bearer authentication, `bcryptjs` password hashing, rate-limited auth endpoints, role-based backend & route protection, saved properties, saved addresses, and **Change Password** modal (`PUT /api/auth/change-password`).
-- **Food & Daily Essentials (`/tiffin`, `/essentials`):** Tiffin meal plans (daily/weekly/monthly subscriptions with pause/resume/cancel) plus daily dairy, fruits, and vegetables.
-- **Pre-Cut Produce (`/pre-cut`):** Ready-to-eat pre-cut fruit bowls and chopped vegetables featuring packaging, RO/ozone wash, storage guidance, package sizes, and custom prep notes.
-- **Furniture Marketplace (`/furniture`, `/furniture/:id`):** Browse new and second-hand furniture, create/edit/mark-sold listings, bookmark favorites, and send buyer-seller pickup inquiries.
+- **Food & Tiffin Services (`/tiffin`):** Explore meal providers with Breakfast/Lunch/Dinner and dietary filters, meal timings, daily/weekly/monthly subscriptions (pause/resume/cancel), individual trial boxes, and order status tracking.
+- **Daily Essentials (`/essentials`):** Shop daily dairy, groceries, seasonal fruits, fresh vegetables, toiletries, stationery, and household essentials with stock availability, unified cart checkout, and inline order history tracking.
+- **Pre-Cut Produce (`/pre-cut`):** Ready-to-eat pre-cut fruit bowls and chopped vegetables featuring packaging, RO/ozone wash, storage guidance, package sizes, custom prep notes, and order tracking.
+- **Furniture Marketplace (`/furniture`, `/furniture/:id`):** Browse brand-new, second-hand, and monthly rental student furniture (`Rent`), create/edit/mark-sold listings, bookmark favorites, and send buyer-seller pickup inquiries.
 - **Unified Shopping Cart & Checkout (`/cart`):** Server-validated cart pricing, saved delivery address management, delivery slot selection, and order tracking.
 - **Role-Based Dashboards:**
-  - **Student Dashboard (`/dashboard`):** Recent searches, active bookings, scheduled visits, saved properties, food orders, subscriptions, personal furniture listings, complaints & support tickets, profile editing, Change Password, and recommended stays.
-  - **Owner Dashboard (`/owner/dashboard`):** Create/edit/delist properties, manage amenities, toggle individual bed occupancy, accept/reject booking requests, manage visit requests, demo monthly earnings, and property performance chart.
-  - **Vendor Dashboard (`/vendor/dashboard`):** Add/toggle/remove food & grocery items, manage incoming order statuses, and view active subscriptions.
-  - **Security Dashboard (`/security/dashboard`):** Assigned property monitor, today/expected/inside/completed/pending-ID counters, Verify ID / Check-In / Check-Out / Deny Entry gate workflow, visitor logs, security incident reporting, and emergency contacts.
-  - **Admin Dashboard (`/admin/dashboard`):** Platform metrics, monthly booking trend & city/user analytics charts, approve/reject/delist property listings, manage user roles, resolve complaints, moderate furniture & products, and inspect security logs.
+  - **Student Dashboard (`/dashboard`):** Recent searches, active bookings, scheduled visits, synchronized saved properties, food orders, subscriptions, personal furniture listings, complaints & support tickets, profile editing, Change Password, and recommended stays.
+  - **Owner Dashboard (`/owner/dashboard`):** Create/edit/delist properties, manage amenities, toggle individual bed occupancy, accept/reject booking requests, manage visit requests, accurate Indian Rupee (`₹`) monthly earnings from confirmed bookings & occupied beds, and property performance chart.
+  - **Vendor Dashboard (`/vendor/dashboard`):** Add/toggle/remove tiffin & daily essential items across all categories, manage incoming order statuses, and view active subscriptions.
+  - **Admin Dashboard (`/admin/dashboard`):** Platform metrics, monthly booking trend & city/user analytics charts, approve/reject/delist property listings, manage user roles, resolve complaints, and moderate furniture & products.
 
-### Partially Implemented / Demo-Simulated Behavior
+### Partially Implemented / Simulated Behavior
 - **Payments:** Checkout (`Cash on Delivery` / `UPI on Delivery`) and PG move-in totals record booking/order ledgers without a third-party live payment gateway.
-- **Historical Analytics:** Monthly booking trend chart prior to live database activity includes seeded demonstration baseline figures; Owner monthly earnings are computed from currently occupied beds.
+- **Historical Analytics:** Monthly booking trend chart prior to live database activity includes seeded baseline figures; Owner monthly earnings are computed from actual confirmed bookings and occupied beds in INR.
 - **Media Upload UX:** Property and furniture image fields accept image URLs or local asset presets rather than cloud object-storage file uploads.
 
 ---
@@ -78,7 +78,7 @@ The React frontend communicates with the Express REST API over HTTP/JSON (`/api/
 flowchart LR
     U["User Browser (React + Vite :5173)"] -->|"REST API JSON (/api/*)"| E["Express.js Server (:5001)"]
     U -->|"360° Panorama Engine"| P["Pannellum 2.5.6 + /panoramas & /images"]
-    E -->|"JWT Protect & Authorize + Rate Limiter"| C["Controllers (Auth, Property, Booking, Review, Cart, Order, Security)"]
+    E -->|"JWT Protect & Authorize + Rate Limiter"| C["Controllers (Auth, Property, Booking, Review, Cart, Order)"]
     C -->|"Mongoose ODM"| M[("MongoDB Database (staysphere)")]
 ```
 
@@ -121,12 +121,12 @@ StaySphere2/
     ├── package.json
     └── src/
         ├── server.js                  # Express app, security headers, CORS, route mounting
-        ├── seed.js                    # Idempotent database seeder for demo roles & sample data
+        ├── seed.js                    # Idempotent database seeder for standard roles & sample data
         ├── config/db.js               # MongoDB + MemoryServer connection helper
         ├── middleware/
         │   ├── auth.js                # protect & authorize(...roles) middleware
         │   └── rateLimiter.js         # Sliding-window auth endpoint rate limiter
-        ├── models/                    # User, Property, Booking, Visit, Review, Complaint, SecurityIncident, Product, Cart, Order, Subscription, FurnitureListing
+        ├── models/                    # User, Property, Booking, Visit, Review, Complaint, Product, Cart, Order, Subscription, FurnitureListing
         ├── controllers/               # Route business logic handlers
         ├── routes/                    # Modular Express routers
         ├── data/                      # propertiesData.js, extendedProperties.js, marketplaceData.js
@@ -209,18 +209,17 @@ Defined in `.env.example` and `backend/.env.example` using safe placeholder valu
 
 ---
 
-## DEMO LOGIN CREDENTIALS
+## LOCAL TEST LOGIN CREDENTIALS
 
-> **Security Notice:** These accounts are seeded strictly for **local development, college viva evaluation, and testing only**. Never enable or deploy these demo credentials in a production environment.
+> **Security Notice:** These accounts are seeded strictly for **local development, college viva evaluation, and testing only**. Never enable or deploy default test credentials in a production environment.
 
 | Role | Email | Password | Dashboard Route | Permissions Summary |
 | :--- | :--- | :--- | :--- | :--- |
 | **Admin** | `admin@staysphere.demo` | `Admin@123` | `/admin/dashboard` | Manage properties, approve/reject listings, manage user roles, view analytics & complaints |
 | **Property Owner** | `owner@staysphere.demo` | `Owner@123` | `/owner/dashboard` | List/edit properties, manage facilities & bed occupancy, accept/reject bookings & visits |
 | **Student / Tenant** | `student@staysphere.demo` | `Student@123` | `/dashboard` | Book beds, schedule visits, save favorites, submit reviews & complaints, shop essentials/furniture |
-| **Security Personnel** | `security@staysphere.demo` | `Security@123` | `/security/dashboard` | View assigned properties, verify visitor IDs, gate check-in/check-out, log security incidents |
 
-*(Additional demo service vendor account preserved: `vendor@staysphere.com` / `Vendor123!` for `/vendor/dashboard`.)*
+*(Additional service vendor test account preserved: `vendor@staysphere.com` / `Vendor123!` for `/vendor/dashboard`.)*
 
 ---
 
@@ -270,19 +269,15 @@ Base URL: `http://localhost:5001/api` (proxied as `/api` from Vite).
 | `PATCH` | `/api/visits/:id/status` | `owner`, `admin` | Mark visit `Confirmed`, `Completed`, or `Cancelled` |
 | `DELETE` | `/api/visits/:id` | Protected | Cancel scheduled visit |
 
-### Reviews, Complaints & Security (`/api/reviews`, `/api/complaints`, `/api/security`)
+### Reviews & Complaints (`/api/reviews`, `/api/complaints`)
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/reviews/property/:propertyId` | Public | Fetch property reviews and current average rating |
+| `GET` | `/api/reviews/property/:propertyId` | Public | Fetch genuine user reviews and current average rating |
 | `POST` | `/api/reviews` | Protected | Submit review (`propertyId`, `rating`, `title`, `description`) and recalculate property rating |
 | `POST` | `/api/complaints` | Protected | Submit resident complaint/feedback (`category`, `subject`, `description`, optional `propertyId`) |
 | `GET` | `/api/complaints/my-complaints` | Protected | Get user's complaint tickets |
 | `GET` | `/api/complaints` | `admin`, `owner` | View platform or property complaints |
 | `PATCH` | `/api/complaints/:id/status` | `admin`, `owner` | Update ticket resolution status (`Open`, `In Progress`, `Resolved`) |
-| `GET` | `/api/security/overview` | `security`, `admin` | Gate metrics, assigned properties, visitor queue, incidents & emergency contacts |
-| `PATCH` | `/api/security/visitors/:visitId` | `security`, `admin` | Execute visitor gate `verify`, `checkin`, `checkout`, or `reject` |
-| `POST` | `/api/security/incidents` | `security`, `admin` | Log new security gate incident |
-| `PATCH` | `/api/security/incidents/:id` | `security`, `admin` | Update incident status & action taken |
 
 ### Food, Daily Essentials, Cart, Orders, Subscriptions & Furniture
 | Module | Endpoints | Auth Rules |
@@ -298,14 +293,14 @@ Base URL: `http://localhost:5001/api` (proxied as `/api` from Vite).
 ## 11. Database Design
 
 All data is stored in MongoDB using Mongoose schemas in `backend/src/models/`:
-- **`User`**: Authentication credentials (bcrypt hash), `role` (`student`, `owner`, `vendor`, `security`, `admin`), profile metadata, saved delivery `addresses`, `savedProperties` (`Property` refs), `savedFurniture` (`FurnitureListing` refs), and `assignedProperties`.
+- **`User`**: Authentication credentials (bcrypt hash), `role` (`student`, `owner`, `vendor`, `admin`), profile metadata, saved delivery `addresses`, `savedProperties` (`Property` refs), and `savedFurniture` (`FurnitureListing` refs).
 - **`Property`**: Accommodation metadata (`propertyType`: `PG | Flat | Hostel`, `genderPreference`, `address`, `pricing`, `isFeatured`, `approvalStatus`, `furnishingStatus`, `flatConfig`, `rules`, `images`, `gallery`, `facilityImages`, `virtualTour` scenes, `owner.userId` ref, and embedded `rooms -> beds` inventory).
 - **`Booking`**: Links `propertyId` -> `Property` and `userId` -> `User`, locking `roomId`/`bedId` between `startDate` and `endDate` (`Pending`, `Confirmed`, `Rejected`, `Cancelled`). Compound index `{ propertyId, bedId, status }` prevents overlapping reservations.
-- **`Visit`**: Links `propertyId` -> `Property`, `userId` -> `User`, and `verifiedBy` -> `User`; tracks physical visit slots plus gate `verificationStatus`, `gateStatus`, `checkInTime`, and `checkOutTime`.
-- **`Review`**: Links `propertyId` -> `Property` and optional `userId` -> `User` (`rating` 1–5, `title`, `description`, `reviewDate`, `isDemo`).
-- **`Complaint`** & **`SecurityIncident`**: Track student maintenance/feedback tickets and guard incident logs linked to `Property` and `User`.
-- **`Product`, `Cart`, `Order`, `Subscription`**: Power tiffins, daily dairy, fresh fruits/vegetables, and pre-cut produce ordering with user-scoped carts and vendor-scoped fulfillment (`vendor.userId` ref).
-- **`FurnitureListing`**: Stores new and second-hand furniture items with embedded `inquiries` referencing buyer `User` IDs.
+- **`Visit`**: Links `propertyId` -> `Property` and `userId` -> `User`; tracks physical in-person visit appointments (`visitDate`, `timeSlot`, `purpose`, `status`).
+- **`Review`**: Links `propertyId` -> `Property` and `userId` -> `User` (`rating` 1–5, `title`, `description`, `reviewDate`).
+- **`Complaint`**: Tracks student maintenance/feedback tickets linked to `Property` and `User`.
+- **`Product`, `Cart`, `Order`, `Subscription`**: Power tiffins, daily dairy, groceries, fresh fruits/vegetables, toiletries, stationery, household items, and pre-cut produce ordering with user-scoped carts and vendor-scoped fulfillment (`vendor.userId` ref).
+- **`FurnitureListing`**: Stores new, second-hand, and monthly rental furniture items with embedded `inquiries` referencing buyer `User` IDs.
 
 ---
 
@@ -318,7 +313,7 @@ Add captured screenshots into `docs/screenshots/` and link them below:
 | **Homepage & Search** | `![Homepage Preview](docs/screenshots/homepage.png)` |
 | **Properties Discovery (`/properties`)** | `![Property Listing Preview](docs/screenshots/property-list.png)` |
 | **Property Details & 360° Tour** | `![Property Details Preview](docs/screenshots/property-detail.png)` |
-| **Role Dashboards (Student / Owner / Security / Admin)** | `![Dashboard Preview](docs/screenshots/dashboard.png)` |
+| **Role Dashboards (Student / Owner / Vendor / Admin)** | `![Dashboard Preview](docs/screenshots/dashboard.png)` |
 | **Login & Change Password Modal** | `![Login Preview](docs/screenshots/auth.png)` |
 | **Tiffin, Daily Essentials, Pre-Cut & Furniture** | `![Marketplace Preview](docs/screenshots/marketplace.png)` |
 
@@ -329,7 +324,7 @@ Add captured screenshots into `docs/screenshots/` and link them below:
 - Integrate a production payment gateway (Razorpay / Stripe) for online rent deposits and subscription billing.
 - Add direct cloud image/panorama upload (S3 / Cloudinary) for property owners and furniture sellers.
 - Implement refresh-token rotation or HTTP-only cookie sessions alongside password reset via email OTP.
-- Add real-time WebSocket notifications for booking approvals, order status updates, and gate visitor check-ins.
+- Add real-time WebSocket notifications for booking approvals and order status updates.
 
 ---
 

@@ -22,15 +22,19 @@ import PropertyCard from '../components/PropertyCard';
 import PannellumViewer from '../components/PannellumViewer';
 import { MOCK_PROPERTIES, CITIES } from '../data/mockProperties';
 import { PROPERTY_TYPE_SHOWCASE, FACILITIES_CATALOG } from '../data/facilityAssets';
+import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
 export default function Home() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [selectedCity, setSelectedCity] = useState('');
   const [selectedGender, setSelectedGender] = useState('');
   const [selectedBudget, setSelectedBudget] = useState('');
   const [activeTabCity, setActiveTabCity] = useState('All');
   const [liveProperties, setLiveProperties] = useState(MOCK_PROPERTIES);
+  const [savedPropertyIds, setSavedPropertyIds] = useState([]);
+  const [savingIds, setSavingIds] = useState({});
 
   useEffect(() => {
     api
@@ -42,6 +46,56 @@ export default function Home() {
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setSavedPropertyIds([]);
+      return;
+    }
+    api
+      .get('/auth/saved-properties')
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        const ids = [];
+        list.forEach((p) => {
+          if (p?._id) ids.push(String(p._id));
+          if (p?.id) ids.push(String(p.id));
+        });
+        setSavedPropertyIds(ids);
+      })
+      .catch(() => {});
+  }, [isAuthenticated]);
+
+  const handleToggleSaveProperty = async (property) => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    const mongoId = property._id ? String(property._id) : null;
+    const slugId = property.id ? String(property.id) : null;
+    const targetId = mongoId || slugId;
+    if (!targetId || savingIds[targetId]) return;
+    setSavingIds((prev) => ({ ...prev, [targetId]: true }));
+    try {
+      const res = await api.post(`/auth/saved-properties/${targetId}`);
+      const isNowSaved = Boolean(res.data?.isSaved);
+      setSavedPropertyIds((prev) => {
+        const next = new Set(prev);
+        if (isNowSaved) {
+          if (mongoId) next.add(mongoId);
+          if (slugId) next.add(slugId);
+        } else {
+          if (mongoId) next.delete(mongoId);
+          if (slugId) next.delete(slugId);
+        }
+        return Array.from(next);
+      });
+    } catch {
+      // ignore on home preview
+    } finally {
+      setSavingIds((prev) => ({ ...prev, [targetId]: false }));
+    }
+  };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -317,9 +371,21 @@ export default function Home() {
 
         {/* Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredFeatured.map((property) => (
-            <PropertyCard key={property._id || property.id} property={property} />
-          ))}
+          {filteredFeatured.map((property) => {
+            const pid = String(property._id || property.id);
+            const isPropSaved =
+              (property._id && savedPropertyIds.includes(String(property._id))) ||
+              (property.id && savedPropertyIds.includes(String(property.id)));
+            return (
+              <PropertyCard
+                key={pid}
+                property={property}
+                isSaved={Boolean(isPropSaved)}
+                isSaveLoading={Boolean(savingIds[pid])}
+                onToggleSave={handleToggleSaveProperty}
+              />
+            );
+          })}
         </div>
 
         <div className="mt-10 text-center">

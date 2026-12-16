@@ -97,6 +97,9 @@ export const createFurnitureListing = async (req, res) => {
       condition,
       price,
       originalPrice,
+      rentPerMonth,
+      securityDeposit,
+      minRentalMonths,
       description,
       images,
       city,
@@ -106,7 +109,7 @@ export const createFurnitureListing = async (req, res) => {
       pickupNote,
     } = req.body;
 
-    if (!title || !category || !price || !description || !city || !locality) {
+    if (!title || !category || price === undefined || price === '' || !description || !city || !locality) {
       return res.status(400).json({
         success: false,
         message: 'Title, category, price, description, city, and locality are required.',
@@ -121,6 +124,9 @@ export const createFurnitureListing = async (req, res) => {
       condition: condition || 'Gently Used',
       price: Number(price),
       originalPrice: originalPrice ? Number(originalPrice) : undefined,
+      rentPerMonth: rentPerMonth ? Number(rentPerMonth) : listingType === 'Rent' ? Number(price) : undefined,
+      securityDeposit: securityDeposit ? Number(securityDeposit) : undefined,
+      minRentalMonths: minRentalMonths ? Number(minRentalMonths) : undefined,
       description: description.trim(),
       images:
         Array.isArray(images) && images.length > 0

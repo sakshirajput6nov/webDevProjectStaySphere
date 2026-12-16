@@ -13,7 +13,6 @@ import subscriptionRoutes from './routes/subscriptionRoutes.js';
 import furnitureRoutes from './routes/furnitureRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
 import complaintRoutes from './routes/complaintRoutes.js';
-import securityRoutes from './routes/securityRoutes.js';
 import { seedDatabase } from './seed.js';
 
 dotenv.config();
@@ -83,7 +82,6 @@ app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/furniture', furnitureRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/complaints', complaintRoutes);
-app.use('/api/security', securityRoutes);
 
 // Global Error Handler without exposing internal stack traces to clients
 app.use((err, req, res, next) => {

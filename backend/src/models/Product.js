@@ -15,7 +15,18 @@ const productSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      enum: ['tiffin', 'dairy', 'fruits', 'vegetables', 'pre-cut-fruits', 'pre-cut-vegetables'],
+      enum: [
+        'tiffin',
+        'dairy',
+        'fruits',
+        'vegetables',
+        'groceries',
+        'toiletries',
+        'stationery',
+        'household',
+        'pre-cut-fruits',
+        'pre-cut-vegetables',
+      ],
       required: true,
       index: true,
     },
@@ -96,14 +107,14 @@ const productSchema = new mongoose.Schema(
     },
     rating: {
       type: Number,
-      default: 4.8,
+      default: 0,
     },
     vendor: {
       userId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
       },
-      businessName: { type: String, default: 'StaySphere Fresh Partner' },
+      businessName: { type: String, trim: true },
       city: String,
       phone: String,
     },

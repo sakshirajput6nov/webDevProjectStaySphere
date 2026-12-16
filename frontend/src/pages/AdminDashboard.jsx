@@ -1,16 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ShieldAlert,
   ShieldCheck,
   Building,
   Users,
   Bed,
-  CheckCircle,
-  XCircle,
   FileText,
-  DollarSign,
-  TrendingUp,
-  Search,
   ShoppingBag,
   Sofa,
   Package,
@@ -34,7 +28,6 @@ export default function AdminDashboard() {
   const [products, setProducts] = useState([]);
   const [furniture, setFurniture] = useState([]);
   const [complaints, setComplaints] = useState([]);
-  const [securityOverview, setSecurityOverview] = useState({ stats: {}, incidents: [] });
 
   useEffect(() => {
     const loadData = async () => {
@@ -45,14 +38,13 @@ export default function AdminDashboard() {
         setProperties(MOCK_PROPERTIES);
       }
 
-      const [uRes, bRes, oRes, pRes, fRes, cRes, sRes] = await Promise.all([
+      const [uRes, bRes, oRes, pRes, fRes, cRes] = await Promise.all([
         api.get('/auth/users').catch(() => ({ data: { users: [] } })),
         api.get('/bookings').catch(() => ({ data: [] })),
         api.get('/orders').catch(() => ({ data: [] })),
         api.get('/products').catch(() => ({ data: [] })),
         api.get('/furniture', { params: { includeHidden: 'true' } }).catch(() => ({ data: [] })),
         api.get('/complaints').catch(() => ({ data: [] })),
-        api.get('/security/overview').catch(() => ({ data: { stats: {}, incidents: [] } })),
       ]);
 
       setUsersList(uRes.data?.users || []);
@@ -61,7 +53,6 @@ export default function AdminDashboard() {
       setProducts(Array.isArray(pRes.data) ? pRes.data : []);
       setFurniture(Array.isArray(fRes.data) ? fRes.data : []);
       setComplaints(Array.isArray(cRes.data) ? cRes.data : []);
-      if (sRes.data) setSecurityOverview(sRes.data);
     };
 
     loadData();
@@ -194,7 +185,6 @@ export default function AdminDashboard() {
       {(() => {
         const totalOwners = usersList.filter((u) => u.role === 'owner').length;
         const totalStudents = usersList.filter((u) => u.role === 'student').length;
-        const totalSecurity = usersList.filter((u) => u.role === 'security').length;
         const totalVendors = usersList.filter((u) => u.role === 'vendor').length;
         const totalPGs = properties.filter((p) => p.propertyType === 'PG').length;
         const totalHostels = properties.filter((p) => p.propertyType === 'Hostel').length;
@@ -215,7 +205,6 @@ export default function AdminDashboard() {
         const userRoleChartData = [
           { label: 'Students / Tenants', value: totalStudents, colorClass: 'bg-brand-600' },
           { label: 'Property Owners', value: totalOwners, colorClass: 'bg-emerald-600' },
-          { label: 'Security Personnel', value: totalSecurity, colorClass: 'bg-slate-800' },
           { label: 'Service Vendors', value: totalVendors, colorClass: 'bg-amber-500' },
         ];
 
@@ -261,7 +250,7 @@ export default function AdminDashboard() {
                   {complaints.filter((c) => c.status !== 'Resolved').length} / {complaints.length}
                 </span>
                 <span className="text-[11px] text-slate-500 block mt-1">
-                  {securityOverview.stats?.openIncidents || 0} active gate alerts
+                  {complaints.filter((c) => c.status === 'Resolved').length} resolved tickets
                 </span>
               </div>
             </div>
@@ -269,7 +258,7 @@ export default function AdminDashboard() {
             {/* Platform Analytics Charts Row */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
               <TrendColumnsCard
-                title="Monthly Booking Trends (Demo)"
+                title="Monthly Booking Trends"
                 subtitle="Confirmed & requested student bed reservations"
                 data={monthlyTrendData}
               />
@@ -373,18 +362,6 @@ export default function AdminDashboard() {
         >
           <MessageSquareWarning className="w-4 h-4" />
           <span>Complaints ({complaints.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('security')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-            activeTab === 'security'
-              ? 'bg-brand-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <ShieldCheck className="w-4 h-4" />
-          <span>Security Ops ({securityOverview.incidents?.length || 0})</span>
         </button>
       </div>
 
@@ -506,7 +483,6 @@ export default function AdminDashboard() {
                         <option value="student">student</option>
                         <option value="owner">owner</option>
                         <option value="vendor">vendor</option>
-                        <option value="security">security</option>
                         <option value="admin">admin</option>
                       </select>
                     </td>
@@ -730,44 +706,6 @@ export default function AdminDashboard() {
               </div>
             ))
           )}
-        </div>
-      )}
-
-      {/* Tab 8: Security Operations Oversight */}
-      {activeTab === 'security' && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200">
-              <span className="text-slate-400 font-bold uppercase block">Expected Visitors</span>
-              <span className="text-xl font-extrabold text-brand-600">{securityOverview.stats?.expectedVisitors || 0}</span>
-            </div>
-            <div className="bg-white p-4 rounded-2xl border border-slate-200">
-              <span className="text-slate-400 font-bold uppercase block">Currently Inside</span>
-              <span className="text-xl font-extrabold text-emerald-600">{securityOverview.stats?.visitorsInside || 0}</span>
-            </div>
-            <div className="bg-white p-4 rounded-2xl border border-slate-200">
-              <span className="text-slate-400 font-bold uppercase block">Pending ID Check</span>
-              <span className="text-xl font-extrabold text-amber-600">{securityOverview.stats?.pendingVerification || 0}</span>
-            </div>
-            <div className="bg-white p-4 rounded-2xl border border-slate-200">
-              <span className="text-slate-400 font-bold uppercase block">Logged Incidents</span>
-              <span className="text-xl font-extrabold text-red-600">{securityOverview.incidents?.length || 0}</span>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {(securityOverview.incidents || []).map((inc) => (
-              <div key={inc._id} className="bg-white rounded-2xl p-4 border border-slate-200 text-xs flex justify-between items-center gap-4">
-                <div>
-                  <span className="font-mono font-bold text-slate-600">{inc.incidentRef}</span>{' '}
-                  <span className="font-bold text-red-600">({inc.severity})</span>
-                  <h4 className="font-bold text-slate-900 text-sm">{inc.title}</h4>
-                  <p className="text-slate-500">{inc.propertyTitle} • {inc.locationGate}</p>
-                </div>
-                <span className="px-3 py-1 rounded-full font-bold bg-slate-100 text-slate-800">{inc.status}</span>
-              </div>
-            ))}
-          </div>
         </div>
       )}
 

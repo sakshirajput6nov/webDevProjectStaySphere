@@ -26,7 +26,6 @@ const formatUserPayload = (user) => ({
   vendorType: user.vendorType,
   serviceCity: user.serviceCity,
   avatar: user.avatar || '/images/avatars/avatar-1.jpg',
-  assignedProperties: user.assignedProperties || [],
   addresses: user.addresses || [],
   savedProperties: user.savedProperties || [],
   savedFurniture: user.savedFurniture || [],
@@ -317,7 +316,13 @@ export const deleteAddress = async (req, res) => {
 export const getSavedProperties = async (req, res) => {
   try {
     const user = await User.findById(req.user._id).populate('savedProperties');
-    res.status(200).json(user?.savedProperties || []);
+    const uniqueMap = new Map();
+    for (const prop of user?.savedProperties || []) {
+      if (prop && prop._id) {
+        uniqueMap.set(prop._id.toString(), prop);
+      }
+    }
+    res.status(200).json(Array.from(uniqueMap.values()));
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -334,8 +339,7 @@ export const toggleSaveProperty = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    // Resolve property to real MongoDB ObjectId if propertyId is custom string
-    let propObjId = propertyId;
+    // Resolve property to canonical MongoDB document
     let propDoc = null;
     if (mongoose.Types.ObjectId.isValid(propertyId)) {
       propDoc = await Property.findById(propertyId);
@@ -343,24 +347,29 @@ export const toggleSaveProperty = async (req, res) => {
     if (!propDoc) {
       propDoc = await Property.findOne({ id: propertyId });
     }
-    if (propDoc) {
-      propObjId = propDoc._id;
+    if (!propDoc) {
+      return res.status(404).json({ success: false, message: 'Property not found.' });
     }
 
-    if (!user.savedProperties) {
-      user.savedProperties = [];
-    }
+    const propObjId = propDoc._id;
+    const propIdStr = propObjId.toString();
 
-    const index = user.savedProperties.findIndex(
-      (id) => id.toString() === propObjId.toString()
-    );
+    const currentIds = (user.savedProperties || []).map((id) => id.toString());
+    const alreadySaved = currentIds.includes(propIdStr);
 
     let isSaved = false;
-    if (index > -1) {
-      user.savedProperties.splice(index, 1);
+    if (alreadySaved) {
+      user.savedProperties = (user.savedProperties || []).filter(
+        (id) => id.toString() !== propIdStr
+      );
       isSaved = false;
     } else {
-      user.savedProperties.push(propObjId);
+      // Deduplicate defensively to guarantee zero duplicate saved records
+      const dedupedSet = new Set(currentIds);
+      dedupedSet.add(propIdStr);
+      user.savedProperties = Array.from(dedupedSet).map(
+        (id) => new mongoose.Types.ObjectId(id)
+      );
       isSaved = true;
     }
 
@@ -370,6 +379,7 @@ export const toggleSaveProperty = async (req, res) => {
       success: true,
       isSaved,
       savedCount: user.savedProperties.length,
+      savedPropertyIds: user.savedProperties.map((id) => id.toString()),
       message: isSaved ? 'Property saved to favorites.' : 'Property removed from favorites.',
     });
   } catch (err) {
@@ -400,7 +410,7 @@ export const getAllUsers = async (req, res) => {
 export const updateUserRole = async (req, res) => {
   try {
     const { role } = req.body;
-    if (!['student', 'owner', 'vendor', 'security', 'admin'].includes(role)) {
+    if (!['student', 'owner', 'vendor', 'admin'].includes(role)) {
       return res.status(400).json({ success: false, message: 'Invalid role specified.' });
     }
 

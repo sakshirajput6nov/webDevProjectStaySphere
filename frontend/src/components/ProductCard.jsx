@@ -41,6 +41,12 @@ export default function ProductCard({ product, onInspect, onSubscribe }) {
     return 'bg-green-50 text-green-700 border-green-200';
   };
 
+  const stockLabel = !product.isAvailable || product.stockQuantity === 0
+    ? 'Out of Stock'
+    : product.stockQuantity <= 15
+    ? `Only ${product.stockQuantity} left`
+    : 'In Stock';
+
   return (
     <div
       role="button"
@@ -74,8 +80,19 @@ export default function ProductCard({ product, onInspect, onSubscribe }) {
               PRE-CUT READY
             </span>
           )}
-          <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border shadow-sm ${getDietBadge()}`}>
-            {product.dietaryType}
+          {product.dietaryType && product.dietaryType !== 'NA' && (
+            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border shadow-sm ${getDietBadge()}`}>
+              {product.dietaryType}
+            </span>
+          )}
+          <span
+            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border shadow-sm ${
+              !product.isAvailable || product.stockQuantity === 0
+                ? 'bg-red-50 text-red-700 border-red-200'
+                : 'bg-white/95 text-emerald-700 border-emerald-200'
+            }`}
+          >
+            {stockLabel}
           </span>
         </div>
 
@@ -95,17 +112,41 @@ export default function ProductCard({ product, onInspect, onSubscribe }) {
       <div className="p-4 flex-1 flex flex-col justify-between space-y-3 text-xs">
         <div>
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-brand-600">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-brand-600 truncate">
               {product.subCategory || product.category}
             </span>
-            <span className="inline-flex items-center gap-1 font-bold text-slate-700">
-              <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-              {product.rating || 4.8}
-            </span>
+            {product.rating > 0 ? (
+              <span className="inline-flex items-center gap-1 font-bold text-slate-700">
+                <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                {product.rating}
+              </span>
+            ) : (
+              <span className="text-[10px] font-semibold text-slate-400">New</span>
+            )}
           </div>
 
           <h3 className="font-bold text-slate-900 text-sm line-clamp-1 mb-1">{product.name}</h3>
           <p className="text-slate-500 text-[11px] line-clamp-2 leading-relaxed">{product.description}</p>
+
+          {(product.vendor?.businessName || product.mealTypes?.length > 0 || product.deliverySlots?.length > 0) && (
+            <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] text-slate-600">
+              {product.vendor?.businessName && (
+                <span className="px-2 py-0.5 rounded-md bg-slate-100 font-semibold truncate max-w-full">
+                  By {product.vendor.businessName}
+                </span>
+              )}
+              {product.mealTypes?.length > 0 && (
+                <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                  {product.mealTypes.join(' • ')}
+                </span>
+              )}
+              {product.deliverySlots?.[0] && (
+                <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 font-medium truncate max-w-full">
+                  {product.deliverySlots[0]}
+                </span>
+              )}
+            </div>
+          )}
 
           {product.hygieneInfo?.freshnessWindow && (
             <div className="mt-2 flex items-center gap-1.5 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-100">
@@ -127,8 +168,8 @@ export default function ProductCard({ product, onInspect, onSubscribe }) {
               className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               {packs.map((pack, idx) => (
-                <option key={pack.label} value={idx}>
-                  {pack.label} — ₹{pack.price}
+                <option key={`${pack.label || 'pack'}-${idx}`} value={idx}>
+                  {pack.label || product.unit || 'Standard'} — ₹{pack.price}
                 </option>
               ))}
             </select>

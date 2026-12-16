@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import {
   Search,
   SlidersHorizontal,
@@ -11,7 +11,8 @@ import {
   Sparkles,
   Bed,
   Check,
-  Scale
+  Scale,
+  AlertCircle
 } from 'lucide-react';
 import PropertyCard from '../components/PropertyCard';
 import PropertyCompareModal from '../components/PropertyCompareModal';
@@ -23,12 +24,19 @@ import {
   SHARING_TYPES,
   AMENITIES_LIST
 } from '../data/mockProperties';
+import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
 export default function PropertyList() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
   const [properties, setProperties] = useState(MOCK_PROPERTIES);
   const [loading, setLoading] = useState(false);
+  const [savedPropertyIds, setSavedPropertyIds] = useState([]);
+  const [savingIds, setSavingIds] = useState({});
+  const [saveError, setSaveError] = useState('');
 
   // Search and filter state initialized from URL query params
   const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '');
@@ -97,6 +105,59 @@ export default function PropertyList() {
 
     fetchProperties();
   }, []);
+
+  // Load saved properties for authenticated user so heart state stays synchronized with dashboard
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setSavedPropertyIds([]);
+      return;
+    }
+    api
+      .get('/auth/saved-properties')
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        const ids = [];
+        list.forEach((p) => {
+          if (p?._id) ids.push(String(p._id));
+          if (p?.id) ids.push(String(p.id));
+        });
+        setSavedPropertyIds(ids);
+      })
+      .catch(() => {});
+  }, [isAuthenticated]);
+
+  const handleToggleSaveProperty = async (property) => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+    const mongoId = property._id ? String(property._id) : null;
+    const slugId = property.id ? String(property.id) : null;
+    const targetId = mongoId || slugId;
+    if (!targetId || savingIds[targetId]) return;
+
+    setSaveError('');
+    setSavingIds((prev) => ({ ...prev, [targetId]: true }));
+    try {
+      const res = await api.post(`/auth/saved-properties/${targetId}`);
+      const isNowSaved = Boolean(res.data?.isSaved);
+      setSavedPropertyIds((prev) => {
+        const next = new Set(prev);
+        if (isNowSaved) {
+          if (mongoId) next.add(mongoId);
+          if (slugId) next.add(slugId);
+        } else {
+          if (mongoId) next.delete(mongoId);
+          if (slugId) next.delete(slugId);
+        }
+        return Array.from(next);
+      });
+    } catch (err) {
+      setSaveError(err.response?.data?.message || 'Could not update saved property. Please try again.');
+    } finally {
+      setSavingIds((prev) => ({ ...prev, [targetId]: false }));
+    }
+  };
 
   const toggleAmenity = (amenity) => {
     setSelectedAmenities((prev) =>
@@ -218,7 +279,7 @@ export default function PropertyList() {
   ]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-4">
       {/* Search Header Bar */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
         {/* Search input */}
@@ -270,13 +331,13 @@ export default function PropertyList() {
         </div>
       </div>
 
-      {/* Main Layout: Filters Sidebar + Property Cards Grid — natural continuous page scrolling */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
-        {/* Filters Sidebar: scrolls naturally with the page (no sticky/nested scroll trap) */}
+      {/* Main Layout: Sticky Content-Sized Filter Sidebar + Independently Scrollable Listings */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8 items-start">
+        {/* Filters Sidebar: height fits content, sticks below Navbar on desktop, scrolls internally only if taller than viewport */}
         <aside
           className={`${
             mobileFilterOpen ? 'block' : 'hidden'
-          } lg:block bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm space-y-6`}
+          } lg:block min-w-0 h-fit lg:self-start lg:sticky lg:top-20 lg:max-h-[calc(100vh-12.5rem)] lg:overflow-y-auto overscroll-contain bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm space-y-5`}
         >
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
@@ -436,8 +497,23 @@ export default function PropertyList() {
           </div>
         </aside>
 
-        {/* Listings Grid */}
-        <main className="lg:col-span-3 space-y-5">
+        {/* Listings Section: independently scrollable on desktop, natural page flow on mobile/tablet */}
+        <section className="lg:col-span-3 min-w-0 lg:max-h-[calc(100vh-12.5rem)] lg:overflow-y-auto lg:pr-2 overscroll-contain space-y-5">
+          {saveError && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 font-medium">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                {saveError}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSaveError('')}
+                className="font-bold text-red-800 hover:underline"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
           {/* Quick Collection Pills */}
           <div className="flex flex-wrap items-center gap-2">
             {[
@@ -491,17 +567,26 @@ export default function PropertyList() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {filteredProperties.map((property) => (
-                <PropertyCard
-                  key={property._id || property.id}
-                  property={property}
-                  isCompared={compareList.some((c) => (c._id || c.id) === (property._id || property.id))}
-                  onToggleCompare={toggleCompare}
-                />
-              ))}
+              {filteredProperties.map((property) => {
+                const pid = String(property._id || property.id);
+                const isPropSaved =
+                  (property._id && savedPropertyIds.includes(String(property._id))) ||
+                  (property.id && savedPropertyIds.includes(String(property.id)));
+                return (
+                  <PropertyCard
+                    key={pid}
+                    property={property}
+                    isCompared={compareList.some((c) => (c._id || c.id) === (property._id || property.id))}
+                    onToggleCompare={toggleCompare}
+                    isSaved={Boolean(isPropSaved)}
+                    isSaveLoading={Boolean(savingIds[pid])}
+                    onToggleSave={handleToggleSaveProperty}
+                  />
+                );
+              })}
             </div>
           )}
-        </main>
+        </section>
       </div>
 
       {/* Floating Compare Tray */}

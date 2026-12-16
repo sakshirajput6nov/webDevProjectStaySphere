@@ -331,8 +331,20 @@ export default function PropertyDetail() {
           </span>
           <div className="flex items-center gap-1 text-xs font-bold text-slate-800 bg-slate-100 px-3 py-1 rounded-full">
             <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-            <span>{property.rating || 4.8}</span>
-            <span className="text-slate-500 font-normal">({property.reviewCount || 34} verified reviews)</span>
+            {reviews.length > 0 ? (
+              <>
+                <span>
+                  {(
+                    reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / reviews.length
+                  ).toFixed(1)}
+                </span>
+                <span className="text-slate-500 font-normal">
+                  ({reviews.length} {reviews.length === 1 ? 'review' : 'reviews'})
+                </span>
+              </>
+            ) : (
+              <span className="text-slate-500 font-medium">No reviews yet</span>
+            )}
           </div>
           {property.virtualTour?.panoramaUrl && (
             <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -731,42 +743,64 @@ export default function PropertyDetail() {
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Resident Reviews & Ratings</h3>
-                <p className="text-xs text-slate-500">Average calculated live from resident & demonstration reviews.</p>
+                <p className="text-xs text-slate-500">Genuine reviews and ratings submitted by registered StaySphere users.</p>
               </div>
               <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl text-sm font-extrabold text-amber-800">
                 <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-                <span>{property.rating || 4.8} / 5</span>
-                <span className="text-xs font-normal text-amber-700">({reviews.length || property.reviewCount || 0})</span>
+                {reviews.length > 0 ? (
+                  <>
+                    <span>
+                      {(
+                        reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / reviews.length
+                      ).toFixed(1)}{' '}
+                      / 5
+                    </span>
+                    <span className="text-xs font-normal text-amber-700">({reviews.length})</span>
+                  </>
+                ) : (
+                  <span className="text-xs font-semibold">No ratings yet (0)</span>
+                )}
               </div>
             </div>
 
             {reviewsLoading ? (
               <div className="h-24 rounded-xl bg-slate-100 animate-pulse" />
             ) : reviews.length === 0 ? (
-              <p className="text-xs text-slate-500 py-4 text-center">No reviews posted yet. Be the first resident to share feedback!</p>
+              <p className="text-xs text-slate-500 py-4 text-center">
+                No reviews yet. Be the first to review this property.
+              </p>
             ) : (
               <div className="space-y-3">
                 {reviews.map((rev) => (
                   <div key={rev._id} className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
-                        <img
-                          src={rev.userAvatar || FALLBACK_AVATAR_IMAGE}
-                          alt={rev.userName}
-                          onError={(e) => {
-                            e.currentTarget.src = FALLBACK_AVATAR_IMAGE;
-                          }}
-                          className="w-8 h-8 rounded-full object-cover border border-slate-200"
-                        />
+                        {rev.userAvatar ? (
+                          <img
+                            src={rev.userAvatar}
+                            alt={rev.userName}
+                            onError={(e) => {
+                              e.currentTarget.src = FALLBACK_AVATAR_IMAGE;
+                            }}
+                            className="w-8 h-8 rounded-full object-cover border border-slate-200"
+                          />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center border border-brand-200">
+                            {rev.userName?.[0]?.toUpperCase() || 'U'}
+                          </div>
+                        )}
                         <div>
-                          <span className="font-bold text-slate-900 block">
-                            {rev.userName}{' '}
-                            {rev.isDemo && (
-                              <span className="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 ml-1">
-                                Demo Review
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-slate-900">
+                              {rev.userName}
+                            </span>
+                            {rev.isVerifiedStay === true && (
+                              <span className="inline-flex items-center gap-0.5 text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <ShieldCheck className="w-2.5 h-2.5" />
+                                Verified Stay
                               </span>
                             )}
-                          </span>
+                          </div>
                           <span className="text-[10px] text-slate-400">
                             {new Date(rev.reviewDate || rev.createdAt).toLocaleDateString('en-IN', {
                               day: 'numeric',
@@ -778,7 +812,7 @@ export default function PropertyDetail() {
                       </div>
                       <span className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">
                         <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                        {rev.rating}.0
+                        {Number(rev.rating || 0).toFixed(1)}
                       </span>
                     </div>
                     <h4 className="font-bold text-slate-800 pt-1">{rev.title}</h4>
@@ -855,8 +889,8 @@ export default function PropertyDetail() {
           </div>
         </div>
 
-        {/* Right Col: Dynamic Rent Calculator & Quick Action Widget */}
-        <div className="lg:col-span-5 space-y-6 sticky top-24">
+        {/* Right Col: Sticky Independently-Scrollable Dynamic Rent Calculator & Quick Action Widget */}
+        <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-20 lg:self-start">
           {/* Dynamic Rent Calculator (Requirement #7) */}
           <RentCalculator
             property={property}

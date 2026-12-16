@@ -12,7 +12,7 @@ import {
   Layers,
   Sparkles,
   TrendingUp,
-  DollarSign,
+  IndianRupee,
   Trash2,
   ExternalLink,
   Edit3,
@@ -20,9 +20,10 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { MOCK_PROPERTIES, CITIES, AMENITIES_LIST } from '../data/mockProperties';
+import { CITIES, AMENITIES_LIST } from '../data/mockProperties';
 import { BarChartCard } from '../components/DashboardCharts';
 import ChangePasswordModal from '../components/ChangePasswordModal';
+import { formatINR } from '../utils/currency';
 import api from '../services/api';
 
 const PANORAMA_PRESETS = [
@@ -68,7 +69,7 @@ export default function OwnerDashboard() {
           setProperties(res.data);
         }
       } catch {
-        setProperties(MOCK_PROPERTIES);
+        setProperties([]);
       }
 
       // 2. Fetch bookings for this owner's properties
@@ -99,18 +100,28 @@ export default function OwnerDashboard() {
     fetchOwnerData();
   }, [user]);
 
-  // Compute comprehensive owner metrics & performance data
+  // Compute comprehensive owner metrics & monthly earnings from confirmed bookings & occupied beds
   const totalProperties = properties.length;
   let totalRooms = 0;
   let occupiedRooms = 0;
   let totalBeds = 0;
   let occupiedBeds = 0;
-  let estimatedEarnings = 0;
+  let monthlyEarnings = 0;
+
+  const confirmedBookings = bookings.filter((b) => b.status === 'Confirmed');
+  const confirmedBedKeys = new Set();
+
+  confirmedBookings.forEach((b) => {
+    monthlyEarnings += Number(b.monthlyRent || 0);
+    if (b.propertyId && b.bedId) {
+      confirmedBedKeys.add(`${String(b.propertyId)}::${String(b.bedId)}`);
+    }
+  });
 
   const performanceData = properties.slice(0, 6).map((p) => {
     let pBeds = 0;
     let pOccupied = 0;
-    let pRev = 0;
+    const propKey = String(p._id || p.id);
     p.rooms?.forEach((r) => {
       totalRooms += 1;
       const roomBeds = r.beds?.length || 0;
@@ -120,9 +131,13 @@ export default function OwnerDashboard() {
       occupiedBeds += roomOcc;
       pBeds += roomBeds;
       pOccupied += roomOcc;
-      pRev += roomOcc * (r.rentPerBed || p.pricing?.startingPrice || 8500);
+
+      r.beds?.forEach((bed) => {
+        if (bed.isOccupied && !confirmedBedKeys.has(`${propKey}::${String(bed.bedId)}`)) {
+          monthlyEarnings += Number(r.rentPerBed ?? p.pricing?.startingPrice ?? 0);
+        }
+      });
     });
-    estimatedEarnings += pRev;
     const rate = pBeds > 0 ? Math.round((pOccupied / pBeds) * 100) : 0;
     return {
       label: p.title,
@@ -133,20 +148,26 @@ export default function OwnerDashboard() {
 
   // Include remaining properties beyond 6 in totals
   properties.slice(6).forEach((p) => {
+    const propKey = String(p._id || p.id);
     p.rooms?.forEach((r) => {
       totalRooms += 1;
       const roomOcc = r.beds?.filter((b) => b.isOccupied).length || 0;
       if (roomOcc > 0) occupiedRooms += 1;
       totalBeds += r.beds?.length || 0;
       occupiedBeds += roomOcc;
-      estimatedEarnings += roomOcc * (r.rentPerBed || p.pricing?.startingPrice || 8500);
+
+      r.beds?.forEach((bed) => {
+        if (bed.isOccupied && !confirmedBedKeys.has(`${propKey}::${String(bed.bedId)}`)) {
+          monthlyEarnings += Number(r.rentPerBed ?? p.pricing?.startingPrice ?? 0);
+        }
+      });
     });
   });
 
   const vacantBeds = totalBeds - occupiedBeds;
   const occupancyRate = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
   const pendingBookingsCount = bookings.filter((b) => b.status === 'Pending').length;
-  const confirmedBookingsCount = bookings.filter((b) => b.status === 'Confirmed').length;
+  const confirmedBookingsCount = confirmedBookings.length;
 
   // Toggle bed occupancy with backend sync
   const handleToggleBed = async (propertyId, roomId, bedId, currentStatus) => {
@@ -327,6 +348,9 @@ export default function OwnerDashboard() {
           gallery: [
             { url: coverImages[0], category: 'bedroom', caption: 'Primary Room' },
             { url: coverImages[1], category: 'living', caption: 'Common Space' },
+            { url: '/images/accommodation/bathroom.jpg', category: 'washroom', caption: 'Attached Bathroom' },
+            { url: '/images/accommodation/study-area.jpg', category: 'study', caption: 'Study & Desk Corner' },
+            { url: '/images/accommodation/balcony.jpg', category: 'balcony', caption: 'Balcony View' },
           ],
           amenities: ['High-Speed WiFi', 'Air Conditioning', 'Power Backup', 'Daily Housekeeping'],
           foodIncluded: true,
@@ -439,13 +463,15 @@ export default function OwnerDashboard() {
 
         <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm col-span-2 sm:col-span-1">
           <div className="flex items-center justify-between text-slate-400 mb-1.5">
-            <span className="text-[11px] font-bold uppercase">Monthly Earnings (Demo)</span>
-            <DollarSign className="w-4 h-4 text-emerald-600" />
+            <span className="text-[11px] font-bold uppercase">Monthly Earnings</span>
+            <IndianRupee className="w-4 h-4 text-emerald-600" />
           </div>
           <span className="text-2xl font-extrabold text-emerald-600">
-            ₹{estimatedEarnings.toLocaleString('en-IN')}
+            {formatINR(monthlyEarnings)}
           </span>
-          <span className="text-[11px] text-slate-500 block mt-1">From occupied beds</span>
+          <span className="text-[11px] text-slate-500 block mt-1">
+            {monthlyEarnings > 0 ? 'From confirmed bookings & occupied beds' : 'No earnings yet'}
+          </span>
         </div>
       </div>
 
@@ -541,7 +567,7 @@ export default function OwnerDashboard() {
                     <div className="text-right">
                       <span className="text-xs text-slate-500">Starting Price</span>
                       <div className="text-lg font-extrabold text-slate-900">
-                        ₹{prop.pricing?.startingPrice?.toLocaleString('en-IN')}/mo
+                        {formatINR(prop.pricing?.startingPrice || 0)}/mo
                       </div>
                     </div>
                     <div className="flex items-center gap-2 border-l border-slate-200 pl-4">
@@ -585,7 +611,7 @@ export default function OwnerDashboard() {
                       >
                         <div className="flex justify-between items-center font-bold text-slate-800">
                           <span>Room {room.roomNumber} ({room.sharingType} Sharing)</span>
-                          <span className="text-brand-600 font-extrabold">₹{room.rentPerBed}/mo</span>
+                          <span className="text-brand-600 font-extrabold">{formatINR(room.rentPerBed || 0)}/mo</span>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2">
@@ -669,7 +695,7 @@ export default function OwnerDashboard() {
                   <div className="sm:text-right">
                     <span className="text-slate-400 block text-[10px] uppercase font-bold">Total Paid</span>
                     <span className="text-base font-extrabold text-emerald-600">
-                      ₹{b.totalPaid?.toLocaleString('en-IN')}
+                      {formatINR(b.totalPaid || 0)}
                     </span>
                   </div>
                   {b.status === 'Pending' && b._id && (

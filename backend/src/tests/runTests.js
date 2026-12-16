@@ -11,6 +11,8 @@ import Cart from '../models/Cart.js';
 import Order from '../models/Order.js';
 import Subscription from '../models/Subscription.js';
 import FurnitureListing from '../models/FurnitureListing.js';
+import Review from '../models/Review.js';
+import { recalculatePropertyRating } from '../controllers/reviewController.js';
 import { seedDatabase } from '../seed.js';
 
 let server;
@@ -176,11 +178,12 @@ async function runTestSuite() {
       `Verified ${nonTourProps.length} properties correctly flag virtualTour as null when no genuine 360 is mapped`
     );
 
-    // Verify all properties have 5-8 photos in gallery
-    const everyPropHasRichGallery = allProps.every((p) => p.gallery && p.gallery.length >= 5);
+    // Verify all seeded properties have 5-8 photos in gallery
+    const seededTourProps = allProps.filter((p) => !String(p.id || '').startsWith('prop-owner-'));
+    const everyPropHasRichGallery = seededTourProps.every((p) => p.gallery && p.gallery.length >= 5);
     assert(
       everyPropHasRichGallery,
-      'Every property has at least 5-8 categorized photographs in gallery'
+      'Every seeded property has at least 5-8 categorized photographs in gallery'
     );
 
     // Verify multi-scene tour configuration
@@ -636,13 +639,12 @@ async function runTestSuite() {
     assert(hostelCount >= 10, `Hostel count is ${hostelCount} (>= 10 required)`);
     assert(flatCount >= 10, `Flat count is ${flatCount} (>= 10 required)`);
 
-    // 23. Test All 4 Requested Demo Role Credentials & RBAC Boundaries
-    console.log('\n2️⃣3️⃣ Testing 4 Role Demo Credentials & RBAC Isolation:');
+    // 23. Test Standard Role Credentials, Security Removal & Saved Property Persistence
+    console.log('\n2️⃣3️⃣ Testing Role Credentials, Security Staff Removal & Saved Property Sync:');
     const demoCreds = [
       { email: 'admin@staysphere.demo', password: 'Admin@123', role: 'admin' },
       { email: 'owner@staysphere.demo', password: 'Owner@123', role: 'owner' },
       { email: 'student@staysphere.demo', password: 'Student@123', role: 'student' },
-      { email: 'security@staysphere.demo', password: 'Security@123', role: 'security' },
     ];
     const demoTokens = {};
     for (const cred of demoCreds) {
@@ -656,37 +658,68 @@ async function runTestSuite() {
         },
         { email: cred.email, password: cred.password }
       );
-      assert(r.status === 200 && r.body.user?.role === cred.role, `Demo account ${cred.email} logged in as ${cred.role}`);
+      assert(r.status === 200 && r.body.user?.role === cred.role, `Account ${cred.email} logged in as ${cred.role}`);
       demoTokens[cred.role] = r.body.token;
     }
 
-    const stuSecBlocked = await makeRequest({
+    const removedSecurityRouteRes = await makeRequest({
       hostname: 'localhost',
       port: TEST_PORT,
       path: '/api/security/overview',
       method: 'GET',
-      headers: { Authorization: `Bearer ${demoTokens.student}` },
+      headers: { Authorization: `Bearer ${demoTokens.admin}` },
     });
-    assert(stuSecBlocked.status === 403, 'Student blocked (403) from /api/security/overview');
+    assert(removedSecurityRouteRes.status === 404, 'Removed /api/security/overview endpoint returns 404');
 
-    const secAdminBlocked = await makeRequest({
+    const securityUsersCount = await User.countDocuments({ role: 'security' });
+    assert(securityUsersCount === 0, 'Zero users exist with removed security role');
+
+    // Test Save / Unsave Property & duplicate prevention using studentToken
+    const propSaveRes1 = await makeRequest({
       hostname: 'localhost',
       port: TEST_PORT,
-      path: '/api/auth/users',
-      method: 'GET',
-      headers: { Authorization: `Bearer ${demoTokens.security}` },
+      path: `/api/auth/saved-properties/${sampleProperty._id}`,
+      method: 'POST',
+      headers: { Authorization: `Bearer ${studentToken}` },
     });
-    assert(secAdminBlocked.status === 403, 'Security personnel blocked (403) from /api/auth/users');
+    assert(propSaveRes1.status === 200 && propSaveRes1.body.isSaved === true, 'Student saved property from browse listing');
 
-    // 24. Test Reviews & Dynamic Rating Calculation
-    console.log('\n2️⃣4️⃣ Testing Property Reviews & Rating Aggregation:');
-    const getRevRes = await makeRequest({
+    const propSavedListRes = await makeRequest({
+      hostname: 'localhost',
+      port: TEST_PORT,
+      path: '/api/auth/saved-properties',
+      method: 'GET',
+      headers: { Authorization: `Bearer ${studentToken}` },
+    });
+    assert(
+      propSavedListRes.status === 200 &&
+        propSavedListRes.body.filter((p) => String(p._id) === String(sampleProperty._id)).length === 1,
+      'Saved property appears once in student saved list without duplicates'
+    );
+
+    const propUnsaveRes = await makeRequest({
+      hostname: 'localhost',
+      port: TEST_PORT,
+      path: `/api/auth/saved-properties/${sampleProperty._id}`,
+      method: 'POST',
+      headers: { Authorization: `Bearer ${studentToken}` },
+    });
+    assert(propUnsaveRes.status === 200 && propUnsaveRes.body.isSaved === false, 'Student unsaved property successfully');
+
+    // 24. Test Genuine User Reviews & Dynamic Rating Calculation (Zero Demo Reviews)
+    console.log('\n2️⃣4️⃣ Testing Property Reviews & Genuine Rating Aggregation:');
+    const getRevResEmpty = await makeRequest({
       hostname: 'localhost',
       port: TEST_PORT,
       path: `/api/reviews/property/${sampleProperty._id}`,
       method: 'GET',
     });
-    assert(getRevRes.status === 200 && getRevRes.body.reviews?.length >= 3, 'Loaded seeded demo reviews for property');
+    assert(
+      getRevResEmpty.status === 200 &&
+        Array.isArray(getRevResEmpty.body.reviews) &&
+        getRevResEmpty.body.reviews.every((r) => !String(r.userName || '').includes('Demo')),
+      'No fabricated demo review labels or demo reviews exist on property'
+    );
 
     const postRevRes = await makeRequest(
       {
@@ -702,14 +735,24 @@ async function runTestSuite() {
       {
         propertyId: sampleProperty._id,
         rating: 5,
-        title: 'Verified Student Review',
-        description: 'Clean study room and smooth biometric access.',
+        title: 'Clean Study Environment',
+        description: 'Spacious desk lighting and quick Wi-Fi.',
       }
     );
-    assert(postRevRes.status === 201 && postRevRes.body.propertyStats?.reviewCount >= 4, 'Submitted review & recalculated rating');
+    assert(
+      postRevRes.status === 201 &&
+        postRevRes.body.review?.userName === 'Aarav Sharma' &&
+        postRevRes.body.propertyStats?.reviewCount >= 1,
+      'Submitted genuine user review & updated property rating dynamically'
+    );
 
-    // 25. Test Complaints Ticket Flow & Security Gate Overview
-    console.log('\n2️⃣5️⃣ Testing Student Complaints & Security Gate Operations:');
+    if (postRevRes.body.review?._id) {
+      await Review.findByIdAndDelete(postRevRes.body.review._id);
+      await recalculatePropertyRating(sampleProperty._id);
+    }
+
+    // 25. Test Complaints & Additional Services Expansion
+    console.log('\n2️⃣5️⃣ Testing Complaints, Expanded Essentials Categories & Rental Furniture:');
     const compRes = await makeRequest(
       {
         hostname: 'localhost',
@@ -730,31 +773,29 @@ async function runTestSuite() {
     );
     assert(compRes.status === 201 && !!compRes.body.complaint?.complaintRef, 'Student submitted complaint ticket');
 
-    const secOverviewRes = await makeRequest({
+    const breakfastTiffinRes = await makeRequest({
       hostname: 'localhost',
       port: TEST_PORT,
-      path: '/api/security/overview',
+      path: '/api/products?category=tiffin&mealType=Breakfast',
       method: 'GET',
-      headers: { Authorization: `Bearer ${demoTokens.security}` },
     });
-    assert(secOverviewRes.status === 200 && secOverviewRes.body.assignedProperties?.length > 0, 'Security guard accesses overview & assigned properties');
+    assert(breakfastTiffinRes.status === 200 && breakfastTiffinRes.body.length > 0, 'Tiffin breakfast meal filter returns real options');
 
-    if (secOverviewRes.body.visitors?.[0]?._id) {
-      const checkInRes = await makeRequest(
-        {
-          hostname: 'localhost',
-          port: TEST_PORT,
-          path: `/api/security/visitors/${secOverviewRes.body.visitors[0]._id}`,
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${demoTokens.security}`,
-          },
-        },
-        { action: 'checkin' }
-      );
-      assert(checkInRes.status === 200 && checkInRes.body.visit?.gateStatus === 'Checked In', 'Security guard checked in visitor at gate');
-    }
+    const toiletriesRes = await makeRequest({
+      hostname: 'localhost',
+      port: TEST_PORT,
+      path: '/api/products?category=toiletries',
+      method: 'GET',
+    });
+    assert(toiletriesRes.status === 200 && toiletriesRes.body.length > 0, 'Toiletries category in Daily Essentials returns seeded items');
+
+    const rentFurnRes = await makeRequest({
+      hostname: 'localhost',
+      port: TEST_PORT,
+      path: '/api/furniture?listingType=Rent',
+      method: 'GET',
+    });
+    assert(rentFurnRes.status === 200 && rentFurnRes.body.length > 0, 'Furniture Marketplace supports Rent option filter');
 
     // 26. Test Admin Approval & Rejection Endpoint
     console.log('\n2️⃣6️⃣ Testing Admin Listing Approval Workflow:');

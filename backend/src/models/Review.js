@@ -11,6 +11,7 @@ const reviewSchema = new mongoose.Schema(
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
+      required: true,
     },
     userName: {
       type: String,
@@ -19,7 +20,7 @@ const reviewSchema = new mongoose.Schema(
     },
     userAvatar: {
       type: String,
-      default: '/images/avatars/avatar-1.jpg',
+      default: '',
     },
     rating: {
       type: Number,
@@ -40,10 +41,6 @@ const reviewSchema = new mongoose.Schema(
     reviewDate: {
       type: Date,
       default: Date.now,
-    },
-    isDemo: {
-      type: Boolean,
-      default: false,
     },
   },
   { timestamps: true }

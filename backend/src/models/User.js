@@ -22,19 +22,13 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['student', 'owner', 'vendor', 'security', 'admin'],
+      enum: ['student', 'owner', 'vendor', 'admin'],
       default: 'student',
     },
     avatar: {
       type: String,
       default: '/images/avatars/avatar-1.jpg',
     },
-    assignedProperties: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Property',
-      },
-    ],
     phone: {
       type: String,
       trim: true,

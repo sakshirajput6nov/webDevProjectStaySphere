@@ -337,8 +337,12 @@ export default function VendorDashboard() {
                 >
                   <option value="tiffin">Tiffin Service</option>
                   <option value="dairy">Dairy Product</option>
+                  <option value="groceries">Groceries</option>
                   <option value="fruits">Fresh Fruits</option>
                   <option value="vegetables">Fresh Vegetables</option>
+                  <option value="toiletries">Toiletries</option>
+                  <option value="stationery">Stationery</option>
+                  <option value="household">Household Essentials</option>
                   <option value="pre-cut-fruits">Pre-Cut Fruits</option>
                   <option value="pre-cut-vegetables">Pre-Cut Vegetables</option>
                 </select>
@@ -350,6 +354,7 @@ export default function VendorDashboard() {
                   <option value="Veg">Veg</option>
                   <option value="Non-Veg">Non-Veg</option>
                   <option value="Vegan">Vegan</option>
+                  <option value="NA">Not Applicable</option>
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">

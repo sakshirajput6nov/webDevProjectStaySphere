@@ -117,6 +117,9 @@ export default function FurnitureDetail() {
             <img
               src={item.images?.[selectedImg] || item.images?.[0]}
               alt={item.title}
+              onError={(e) => {
+                e.currentTarget.src = '/images/accommodation/bedroom.jpg';
+              }}
               className="w-full h-80 sm:h-96 object-cover"
             />
             {item.images?.length > 1 && (
@@ -201,17 +204,30 @@ export default function FurnitureDetail() {
         {/* Right Sidebar: Price, Seller Info & Direct Inquiry */}
         <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-lg space-y-5 text-xs sticky top-24">
           <div className="pb-4 border-b border-slate-100">
-            <span className="text-slate-500 uppercase font-bold text-[10px]">Asking Price</span>
+            <span className="text-slate-500 uppercase font-bold text-[10px]">
+              {item.listingType === 'Rent' ? 'Monthly Rental Plan' : 'Asking Price'}
+            </span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-3xl font-extrabold text-slate-900">
-                ₹{item.price?.toLocaleString('en-IN')}
+                ₹{(item.listingType === 'Rent' ? item.rentPerMonth || item.price : item.price)?.toLocaleString('en-IN')}
               </span>
+              {item.listingType === 'Rent' && (
+                <span className="text-sm font-bold text-emerald-700">/month</span>
+              )}
               {item.originalPrice && (
                 <span className="text-sm line-through text-slate-400">
                   ₹{item.originalPrice?.toLocaleString('en-IN')}
                 </span>
               )}
             </div>
+            {item.listingType === 'Rent' && (
+              <p className="text-[11px] text-slate-600 mt-1">
+                {item.securityDeposit
+                  ? `Refundable Deposit: ₹${item.securityDeposit.toLocaleString('en-IN')}`
+                  : 'Zero/low deposit'}
+                {item.minRentalMonths ? ` • Min tenure: ${item.minRentalMonths} months` : ''}
+              </p>
+            )}
           </div>
 
           <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-1.5">

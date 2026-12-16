@@ -3,6 +3,7 @@ import { Sparkles, ShieldCheck, Clock, Thermometer, Package, CheckCircle2 } from
 import api from '../services/api';
 import ProductCard from '../components/ProductCard';
 import ProductDetailModal from '../components/ProductDetailModal';
+import ServiceOrdersPanel from '../components/ServiceOrdersPanel';
 
 export default function PreCutProduce() {
   const [subTab, setSubTab] = useState('pre-cut');
@@ -94,12 +95,20 @@ export default function PreCutProduce() {
         </div>
       </div>
 
+      <ServiceOrdersPanel title="My Pre-Cut Produce Orders & Delivery Status" />
+
       {/* Product Cards Grid */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((n) => (
             <div key={n} className="h-80 rounded-2xl bg-slate-200 animate-pulse" />
           ))}
+        </div>
+      ) : products.length === 0 ? (
+        <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 space-y-2">
+          <Sparkles className="w-10 h-10 text-slate-300 mx-auto" />
+          <h3 className="text-base font-bold text-slate-800">No pre-cut items available right now</h3>
+          <p className="text-xs text-slate-500">Check back shortly or switch category tabs above.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

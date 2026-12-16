@@ -1,15 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { Milk, Apple, Carrot, Search, Sparkles } from 'lucide-react';
+import { Milk, Apple, Carrot, Search, Sparkles, ShoppingBasket, BookOpen, Home as HomeIcon, Droplets } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import ProductCard from '../components/ProductCard';
 import ProductDetailModal from '../components/ProductDetailModal';
+import ServiceOrdersPanel from '../components/ServiceOrdersPanel';
 
 const TABS = [
-  { id: 'daily-essentials', label: 'All Daily Essentials', icon: Sparkles },
-  { id: 'dairy', label: 'Daily Dairy', icon: Milk },
-  { id: 'fruits', label: 'Fruits & Combos', icon: Apple },
-  { id: 'vegetables', label: 'Fresh Vegetables', icon: Carrot },
+  { id: 'daily-essentials', label: 'All Essentials', icon: Sparkles },
+  { id: 'dairy', label: 'Dairy', icon: Milk },
+  { id: 'groceries', label: 'Groceries', icon: ShoppingBasket },
+  { id: 'fruits', label: 'Fruits', icon: Apple },
+  { id: 'vegetables', label: 'Vegetables', icon: Carrot },
+  { id: 'toiletries', label: 'Toiletries', icon: Droplets },
+  { id: 'stationery', label: 'Stationery', icon: BookOpen },
+  { id: 'household', label: 'Household', icon: HomeIcon },
 ];
 
 export default function DailyEssentials() {
@@ -41,13 +46,13 @@ export default function DailyEssentials() {
       <div className="bg-gradient-to-r from-brand-700 via-brand-600 to-emerald-600 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-1.5 bg-white/15 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2">
-            <Milk className="w-3.5 h-3.5" /> Morning Dairy, Fruits & Kitchen Veggies
+            <Milk className="w-3.5 h-3.5" /> Groceries, Dairy, Toiletries, Stationery & Household
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Daily Essentials Delivered Fresh
           </h1>
           <p className="text-xs sm:text-sm text-brand-100 mt-1 max-w-2xl">
-            Milk, curd, paneer, butter, seasonal fruit baskets, and customizable vegetable staples — schedule morning drops directly to your PG or flat.
+            Milk, curd, groceries, toiletries, exam stationery, and dorm room utilities — delivered cleanly to your PG or flat.
           </p>
         </div>
 
@@ -87,17 +92,35 @@ export default function DailyEssentials() {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search milk, paneer, apples..."
+            placeholder="Search milk, atta, notebooks, kettle..."
             className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
       </div>
+
+      <ServiceOrdersPanel title="My Daily Essentials Order History & Status" />
 
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((n) => (
             <div key={n} className="h-80 rounded-2xl bg-slate-200 animate-pulse" />
           ))}
+        </div>
+      ) : products.length === 0 ? (
+        <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 space-y-3">
+          <ShoppingBasket className="w-10 h-10 text-slate-300 mx-auto" />
+          <h3 className="text-base font-bold text-slate-800">No items found in this category</h3>
+          <p className="text-xs text-slate-500">Try clearing your search or checking all daily essentials.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveCat('daily-essentials');
+              setSearchTerm('');
+            }}
+            className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold"
+          >
+            Show All Essentials
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
