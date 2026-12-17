@@ -323,7 +323,7 @@ Add captured screenshots into `docs/screenshots/` and link them below:
 
 - Integrate a production payment gateway (Razorpay / Stripe) for online rent deposits and subscription billing.
 - Add direct cloud image/panorama upload (S3 / Cloudinary) for property owners and furniture sellers.
-- Implement refresh-token rotation or HTTP-only cookie sessions alongside password reset via email OTP.
+- Implement refresh-token rotation or HTTP                                                                            -only cookie sessions alongside password reset via email OTP.
 - Add real-time WebSocket notifications for booking approvals and order status updates.
 
 ---
